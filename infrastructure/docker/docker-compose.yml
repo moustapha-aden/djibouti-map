@@ -1,0 +1,30 @@
+# Djibouti Map — local infrastructure
+# Usage (from the repository root):
+#   docker compose -f infrastructure/docker/docker-compose.yml up -d
+#
+# The host port defaults to 5433 to avoid conflicts with a local PostgreSQL
+# installation already listening on 5432.
+
+name: djibouti-map
+
+services:
+  postgis:
+    image: postgis/postgis:17-3.5
+    container_name: djibouti-map-postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-djibouti_map}
+      POSTGRES_USER: ${POSTGRES_USER:-djibouti}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-djibouti_secret}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgis-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgis-data:

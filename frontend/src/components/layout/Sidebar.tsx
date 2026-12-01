@@ -1,0 +1,102 @@
+import { MapPinned, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+
+import { IconButton } from "@/components/ui/IconButton";
+import { APP_NAME, APP_TAGLINE } from "@/config/app";
+import { MAIN_NAV_ITEMS, SETTINGS_NAV_ITEM } from "@/config/navigation";
+import { cn } from "@/lib/cn";
+import type { NavItem, SectionId } from "@/types/navigation";
+
+interface SidebarProps {
+  activeSection: SectionId;
+  collapsed: boolean;
+  mobileOpen: boolean;
+  onSelect: (section: SectionId) => void;
+  onToggleCollapsed: () => void;
+  onCloseMobile: () => void;
+}
+
+interface NavButtonProps {
+  item: NavItem;
+  active: boolean;
+  collapsed: boolean;
+  onSelect: (section: SectionId) => void;
+}
+
+function NavButton({ item: { id, label, icon: Icon }, active, collapsed, onSelect }: NavButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(id)}
+      aria-current={active ? "page" : undefined}
+      title={collapsed ? label : undefined}
+      className={cn(
+        "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+        "focus-visible:outline-2 focus-visible:outline-accent",
+        active ? "bg-accent/15 text-accent" : "text-muted hover:bg-surface-hover hover:text-foreground",
+        collapsed && "md:justify-center md:px-0",
+      )}
+    >
+      <Icon className="size-4 shrink-0" aria-hidden />
+      <span className={cn("truncate", collapsed && "md:sr-only")}>{label}</span>
+    </button>
+  );
+}
+
+export function Sidebar({
+  activeSection,
+  collapsed,
+  mobileOpen,
+  onSelect,
+  onToggleCollapsed,
+  onCloseMobile,
+}: SidebarProps) {
+  return (
+    <aside
+      aria-label="Navigation principale"
+      className={cn(
+        "fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-surface transition-[transform,width] duration-200",
+        "md:static md:z-auto md:translate-x-0",
+        mobileOpen ? "translate-x-0" : "-translate-x-full",
+        collapsed ? "md:w-16" : "md:w-60",
+      )}
+    >
+      <div className={cn("flex h-14 items-center gap-3 border-b border-border px-4", collapsed && "md:justify-center md:px-0")}>
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-canvas">
+          <MapPinned className="size-4" aria-hidden />
+        </span>
+        <div className={cn("min-w-0 flex-1", collapsed && "md:hidden")}>
+          <p className="truncate text-sm font-semibold">{APP_NAME}</p>
+          <p className="truncate text-[11px] text-muted">{APP_TAGLINE}</p>
+        </div>
+        <IconButton label="Fermer le menu" icon={X} onClick={onCloseMobile} className="md:hidden" />
+      </div>
+
+      <nav className="flex-1 space-y-1 overflow-y-auto p-2">
+        {MAIN_NAV_ITEMS.map((item) => (
+          <NavButton
+            key={item.id}
+            item={item}
+            active={item.id === activeSection}
+            collapsed={collapsed}
+            onSelect={onSelect}
+          />
+        ))}
+      </nav>
+
+      <div className="space-y-1 border-t border-border p-2">
+        <NavButton
+          item={SETTINGS_NAV_ITEM}
+          active={activeSection === SETTINGS_NAV_ITEM.id}
+          collapsed={collapsed}
+          onSelect={onSelect}
+        />
+        <IconButton
+          label={collapsed ? "Déployer la barre latérale" : "Réduire la barre latérale"}
+          icon={collapsed ? PanelLeftOpen : PanelLeftClose}
+          onClick={onToggleCollapsed}
+          className={cn("hidden md:inline-flex", collapsed ? "md:mx-auto md:flex" : "ml-1")}
+        />
+      </div>
+    </aside>
+  );
+}

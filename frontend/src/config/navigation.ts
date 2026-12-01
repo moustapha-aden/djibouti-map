@@ -1,0 +1,26 @@
+import { Building2, Compass, House, Layers, LayoutGrid, Map as MapIcon, Settings } from "lucide-react";
+
+import type { GeoLevel } from "@/types/geography";
+import type { NavItem, SectionId } from "@/types/navigation";
+
+export const MAIN_NAV_ITEMS: readonly NavItem[] = [
+  { id: "home", label: "Accueil", icon: House },
+  { id: "explore", label: "Explorer la carte", icon: Compass },
+  { id: "regions", label: "Régions", icon: MapIcon },
+  { id: "districts", label: "Districts", icon: LayoutGrid },
+  { id: "neighborhoods", label: "Quartiers", icon: Building2 },
+  { id: "layers", label: "Couches cartographiques", icon: Layers },
+];
+
+export const SETTINGS_NAV_ITEM: NavItem = { id: "settings", label: "Paramètres", icon: Settings };
+
+/** Sections that display a geographic level. */
+export const SECTION_GEO_LEVEL: Partial<Record<SectionId, GeoLevel>> = {
+  regions: "region",
+  districts: "district",
+  neighborhoods: "neighborhood",
+};
+
+export function getNavItem(id: SectionId): NavItem {
+  return [...MAIN_NAV_ITEMS, SETTINGS_NAV_ITEM].find((item) => item.id === id) ?? SETTINGS_NAV_ITEM;
+}

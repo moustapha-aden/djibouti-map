@@ -1,26 +1,30 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* GIS dark theme — design tokens */
+@theme {
+  --color-canvas: #0b1118;
+  --color-surface: #111a24;
+  --color-surface-hover: #1c2836;
+  --color-border: #223043;
+  --color-foreground: #e6edf5;
+  --color-muted: #8b9bb0;
+  --color-accent: #4aa3df;
+  --color-success: #3fb27f;
+  --color-warning: #e0a63a;
+  --color-danger: #e5534b;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
 }

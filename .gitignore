@@ -1,0 +1,14 @@
+# Repository-wide ignores. Each application keeps its own .gitignore
+# (frontend/.gitignore, backend/.gitignore).
+
+# Local infrastructure secrets
+infrastructure/docker/.env
+
+# Editors & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json
