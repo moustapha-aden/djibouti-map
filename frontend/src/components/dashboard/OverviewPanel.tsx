@@ -1,16 +1,20 @@
-import { DatasetStatusBadge } from "@/components/geography/DatasetStatusBadge";
+import { DataStatusBadge } from "@/components/geography/AreaBadges";
 import { BackendStatusIndicator } from "@/components/layout/BackendStatusIndicator";
-import { GEO_DATASETS } from "@/config/datasets";
+import { Button } from "@/components/ui/Button";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { GEO_LEVELS } from "@/config/geography";
+import { useGeography } from "@/hooks/useGeography";
+import { useGeographySummary } from "@/hooks/useGeographyData";
 import type { BackendStatus } from "@/types/api";
 import type { AsyncState } from "@/types/async";
-import type { DatasetAvailabilityMap } from "@/types/geography";
+import type { DataStatus, GeoLevel } from "@/types/geography";
 
-interface OverviewPanelProps {
-  backend: AsyncState<BackendStatus>;
-  datasets: AsyncState<DatasetAvailabilityMap>;
-}
+const LEVELS: readonly GeoLevel[] = ["region", "district", "neighborhood"];
 
-export function OverviewPanel({ backend, datasets }: OverviewPanelProps) {
+export function OverviewPanel({ backend }: { backend: AsyncState<BackendStatus> }) {
+  const { state: summary, reload } = useGeographySummary();
+  const { openForm } = useGeography();
+
   return (
     <div className="space-y-6">
       <p className="text-sm leading-relaxed text-muted">
@@ -23,21 +27,58 @@ export function OverviewPanel({ backend, datasets }: OverviewPanelProps) {
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Données géographiques</h3>
-        {datasets.status === "error" ? (
-          <p role="alert" className="text-xs text-danger">
-            Impossible de vérifier les données : {datasets.error.message}
-          </p>
-        ) : (
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Données administratives</h3>
+
+        {summary.status === "loading" && <p className="text-xs text-muted">Chargement…</p>}
+        {summary.status === "error" && (
+          <div role="alert" className="space-y-2 text-xs text-danger">
+            <p>Impossible de charger la couverture : {summary.error.message}</p>
+            <Button onClick={reload}>Réessayer</Button>
+          </div>
+        )}
+
+        {summary.status === "success" && (
           <ul className="divide-y divide-border rounded-lg border border-border">
-            {Object.values(GEO_DATASETS).map((dataset) => (
-              <li key={dataset.level} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
-                <span>{dataset.label}</span>
-                <DatasetStatusBadge
-                  availability={datasets.status === "success" ? datasets.data[dataset.level] : undefined}
-                />
-              </li>
-            ))}
+            {LEVELS.map((level) => {
+              const config = GEO_LEVELS[level];
+              const counts = summary.data[level];
+              return (
+                <li key={level} className="space-y-2 px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span className="flex items-center gap-2">
+                      <span className="size-2.5 rounded-sm" style={{ backgroundColor: config.color }} aria-hidden />
+                      {config.plural}
+                    </span>
+                    {counts.total === 0 ? (
+                      <StatusBadge tone="warning">Données manquantes</StatusBadge>
+                    ) : (
+                      <span className="text-xs text-muted">
+                        {counts.total} · {counts.with_geometry} avec géométrie
+                      </span>
+                    )}
+                  </div>
+                  {counts.total > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {(Object.entries(counts.by_status) as [DataStatus, number][])
+                        .filter(([, count]) => count > 0)
+                        .map(([status, count]) => (
+                          <span key={status} className="inline-flex items-center gap-1 text-xs text-muted">
+                            <DataStatusBadge status={status} /> {count}
+                          </span>
+                        ))}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openForm({ level, mode: "import" })}
+                      className="text-xs text-accent hover:underline"
+                    >
+                      Importer des {config.plural.toLowerCase()} (GeoJSON)
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

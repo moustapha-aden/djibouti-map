@@ -44,4 +44,5 @@ export const DEFAULT_MAP_SETTINGS: MapDisplaySettings = {
   terrain: false,
   terrainExaggeration: 1.5,
   buildings3d: true,
+  geoLayers: { region: true, district: true, neighborhood: true },
 };

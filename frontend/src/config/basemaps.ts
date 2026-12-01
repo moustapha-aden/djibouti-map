@@ -8,6 +8,6 @@ export interface BasemapDefinition {
 
 export const BASEMAPS: readonly BasemapDefinition[] = [
   { id: "standard", label: "Standard", description: "Fond cartographique OpenStreetMap" },
-  { id: "satellite", label: "Satellite", description: "Imagerie satellite" },
-  { id: "hybrid", label: "Hybride", description: "Imagerie satellite, routes et noms de lieux" },
+  { id: "satellite", label: "Satellite", description: "Imagerie satellite et noms (lieux, quartiers, rues)" },
+  { id: "hybrid", label: "Hybride", description: "Imagerie, routes, limites et tous les noms" },
 ];

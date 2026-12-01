@@ -9,10 +9,16 @@ export type MapLayerId =
   | "buildings"
   | "infrastructure";
 
+/**
+ * - geography: administrative areas managed in PostGIS (toggleable);
+ * - basemap: drawn by the OpenStreetMap base map;
+ * - planned: not available yet.
+ */
+export type MapLayerSource = { kind: "geography"; level: GeoLevel } | { kind: "basemap" } | { kind: "planned" };
+
 export interface MapLayerDefinition {
   id: MapLayerId;
   label: string;
   description: string;
-  /** Local GeoJSON dataset backing the layer, or null when the source is not connected yet. */
-  dataset: GeoLevel | null;
+  source: MapLayerSource;
 }

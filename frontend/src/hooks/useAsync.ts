@@ -5,9 +5,10 @@ import type { AsyncState } from "@/types/async";
 
 /**
  * Runs an abortable async loader on mount and exposes its state.
- * The loader must be stable (module-level function or memoized).
+ * The loader must be stable (module-level function or memoized); it runs again
+ * when it changes or when `refreshKey` changes (e.g. a data version).
  */
-export function useAsync<T>(loader: (signal: AbortSignal) => Promise<T>) {
+export function useAsync<T>(loader: (signal: AbortSignal) => Promise<T>, refreshKey?: unknown) {
   const [state, setState] = useState<AsyncState<T>>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -25,7 +26,7 @@ export function useAsync<T>(loader: (signal: AbortSignal) => Promise<T>) {
     );
 
     return () => controller.abort();
-  }, [loader, attempt]);
+  }, [loader, attempt, refreshKey]);
 
   const reload = useCallback(() => {
     setState({ status: "loading" });

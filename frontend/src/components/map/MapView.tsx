@@ -15,6 +15,7 @@ import {
 } from "@/config/map";
 import { VECTOR_SOURCE_ID } from "@/config/mapSources";
 import { useMapController } from "@/hooks/useMap";
+import { isGeographySource } from "@/lib/map/geographyLayers";
 import { SOURCE_IDS } from "@/lib/map/ids";
 import { parseViewHash, VIEW_HASH_PARAM } from "@/lib/map/viewHash";
 
@@ -31,7 +32,11 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 function describeSourceError(sourceId: string | undefined): string {
-  const label = sourceId ? SOURCE_LABELS[sourceId] : undefined;
+  const label = sourceId && isGeographySource(sourceId)
+    ? "Limites administratives (API Laravel)"
+    : sourceId
+      ? SOURCE_LABELS[sourceId]
+      : undefined;
   return label
     ? `${label} : certaines tuiles n'ont pas pu être chargées.`
     : "Certaines données cartographiques n'ont pas pu être chargées.";

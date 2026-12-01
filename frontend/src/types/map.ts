@@ -13,6 +13,8 @@ export interface MapCamera {
   center: { lng: number; lat: number };
 }
 
+import type { GeoLevel } from "./geography";
+
 export type BasemapId = "standard" | "satellite" | "hybrid";
 
 /** User-controlled display options, turned into a MapLibre style by composeMapStyle. */
@@ -23,4 +25,6 @@ export interface MapDisplaySettings {
   terrainExaggeration: number;
   /** Extrude buildings whose height is documented in OpenStreetMap. */
   buildings3d: boolean;
+  /** Visibility of the administrative layers (regions, districts, neighborhoods). */
+  geoLayers: Record<GeoLevel, boolean>;
 }

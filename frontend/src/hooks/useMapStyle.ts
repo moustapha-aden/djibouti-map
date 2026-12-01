@@ -5,19 +5,28 @@ import { composeMapStyle } from "@/lib/map/composeMapStyle";
 import { loadVectorStyle } from "@/services/vectorStyleService";
 
 import { useAsync } from "./useAsync";
+import { useGeography } from "./useGeography";
 import { useMap } from "./useMap";
 
 /**
- * Complete MapLibre style for the current display settings. The vector base
- * style is fetched once; every settings change only recomposes it locally.
+ * Complete MapLibre style for the current display settings and geography.
+ * The vector base style is fetched once; every change only recomposes it locally.
  */
 export function useMapStyle() {
   const { settings } = useMap();
+  const { selection, dataVersion } = useGeography();
   const { state: vectorStyle, reload } = useAsync(loadVectorStyle);
 
   const style = useMemo<StyleSpecification | null>(
-    () => (vectorStyle.status === "success" ? composeMapStyle(vectorStyle.data, settings) : null),
-    [vectorStyle, settings],
+    () =>
+      vectorStyle.status === "success"
+        ? composeMapStyle(vectorStyle.data, settings, {
+            dataVersion,
+            visibleLevels: settings.geoLayers,
+            selection,
+          })
+        : null,
+    [vectorStyle, settings, dataVersion, selection],
   );
 
   return {
