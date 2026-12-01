@@ -12,9 +12,14 @@ export type MapLayerId =
 /**
  * - geography: administrative areas managed in PostGIS (toggleable);
  * - basemap: drawn by the OpenStreetMap base map;
+ * - facilities: public facilities managed in PostGIS (toggleable, by category);
  * - planned: not available yet.
  */
-export type MapLayerSource = { kind: "geography"; level: GeoLevel } | { kind: "basemap" } | { kind: "planned" };
+export type MapLayerSource =
+  | { kind: "geography"; level: GeoLevel }
+  | { kind: "facilities" }
+  | { kind: "basemap" }
+  | { kind: "planned" };
 
 export interface MapLayerDefinition {
   id: MapLayerId;

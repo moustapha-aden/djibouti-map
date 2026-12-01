@@ -5,6 +5,7 @@ import type { MapDisplaySettings } from "@/types/map";
 import { buildBasemapLayers } from "./basemapLayers";
 import { buildingLayers } from "./buildingLayers";
 import { geographyLayers, geographySources, type GeographyOverlay } from "./geographyLayers";
+import { facilityLayers, facilitySources, type FacilityOverlay } from "./infrastructureLayers";
 import { HILLSHADE_LAYER, SKY, terrainSources, terrainSpecification } from "./terrainLayers";
 
 /** Inserts layers below the first layer matching the predicate (or on top when none matches). */
@@ -26,14 +27,15 @@ const isRoadOrLabel = (layer: LayerSpecification) =>
 
 /**
  * Builds the complete MapLibre style from the vector base style, the display
- * settings and the administrative geography (PostGIS data from the Laravel API).
- * Pure function: MapView applies the result with setStyle({ diff: true }), so
- * only what changed is updated on the map.
+ * settings and the PostGIS data served by the Laravel API (administrative areas
+ * and facilities). Pure function: MapView applies the result with
+ * setStyle({ diff: true }), so only what changed is updated on the map.
  */
 export function composeMapStyle(
   vectorStyle: StyleSpecification,
   settings: MapDisplaySettings,
   geography: GeographyOverlay,
+  facilities: Omit<FacilityOverlay, "visible" | "categories" | "onImagery">,
 ): StyleSpecification {
   const basemap = buildBasemapLayers(vectorStyle, settings.basemap, settings.satelliteProvider);
   const onImagery = settings.basemap !== "standard";
@@ -42,15 +44,21 @@ export function composeMapStyle(
   const withHillshade =
     settings.terrain && !onImagery ? insertBelow(basemap.layers, [HILLSHADE_LAYER], isRoadOrLabel) : basemap.layers;
 
-  const layers = insertBelow(
-    withHillshade,
-    [
-      ...buildingLayers({ extrude: settings.buildings3d, theme: onImagery ? "imagery" : "map" }),
-      // Administrative areas above buildings, below labels.
-      ...geographyLayers(geography),
-    ],
-    isLabel,
-  );
+  const facilityOverlay: FacilityOverlay = { ...facilities, ...settings.facilities, onImagery };
+
+  const layers = [
+    ...insertBelow(
+      withHillshade,
+      [
+        ...buildingLayers({ extrude: settings.buildings3d, theme: onImagery ? "imagery" : "map" }),
+        // Administrative areas above buildings, below labels.
+        ...geographyLayers(geography),
+      ],
+      isLabel,
+    ),
+    // Facilities on top of everything so they stay visible and clickable.
+    ...facilityLayers(facilityOverlay),
+  ];
 
   const style: StyleSpecification = {
     version: 8,
@@ -60,6 +68,7 @@ export function composeMapStyle(
       ...basemap.sources,
       ...(settings.terrain ? terrainSources() : {}),
       ...geographySources(geography),
+      ...facilitySources(facilityOverlay),
     },
     layers,
   };

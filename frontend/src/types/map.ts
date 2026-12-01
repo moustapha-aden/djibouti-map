@@ -1,3 +1,6 @@
+import type { GeoLevel } from "./geography";
+import type { FacilityCategory } from "./infrastructure";
+
 export type MapLoadState =
   | { status: "loading" }
   | { status: "ready" }
@@ -12,8 +15,6 @@ export interface MapCamera {
   pitch: number;
   center: { lng: number; lat: number };
 }
-
-import type { GeoLevel } from "./geography";
 
 export type BasemapId = "standard" | "satellite" | "hybrid";
 
@@ -31,4 +32,6 @@ export interface MapDisplaySettings {
   buildings3d: boolean;
   /** Visibility of the administrative layers (regions, districts, neighborhoods). */
   geoLayers: Record<GeoLevel, boolean>;
+  /** Facilities layer and visible categories. */
+  facilities: { visible: boolean; categories: Record<FacilityCategory, boolean> };
 }

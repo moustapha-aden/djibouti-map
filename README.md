@@ -50,6 +50,15 @@ php artisan geography:import district chemin/districts.geojson --source="…" --
 
 L'import est tout-ou-rien, applique le statut « importée » et ne remplace jamais une donnée officielle. Il est aussi disponible depuis l'interface (bouton « Importer »).
 
+Les équipements publics (écoles, santé, administrations, sécurité, culte, transport, eau et énergie, sport et culture) s'importent depuis OpenStreetMap :
+
+```bash
+php artisan infrastructure:import-osm --dry-run   # simulation : rapport par catégorie, aucune écriture
+php artisan infrastructure:import-osm             # import (statut « importée », licence ODbL)
+```
+
+L'import est idempotent (correspondance par identifiant OSM) et ne remplace jamais une donnée officielle ni une saisie manuelle. Sous Windows, PHP doit disposer d'un bundle de certificats racine pour les appels HTTPS : renseigner `curl.cainfo` et `openssl.cafile` dans `php.ini`, avec par exemple le fichier `cacert.pem` publié par curl.se.
+
 Pour vérifier l'installation, appeler `GET http://localhost:8000/api/v1/status`. La réponse indique l'état de l'API, de la base de données et de PostGIS.
 
 ### 3. Frontend (Next.js)
@@ -87,6 +96,6 @@ Le fond de carte par défaut est [OpenFreeMap](https://openfreemap.org) (style *
 2. ✅ Cartographie 2D : MapLibre, fond de carte, navigation, vue inclinée 2.5D
 3. ✅ Cartographie 3D : styles standard / satellite / hybride, relief, bâtiments 3D, transition 2D ⇄ 3D
 4. ✅ Géographie administrative : CRUD des régions, districts et quartiers (PostGIS), import GeoJSON, recherche, affichage et sélection sur la carte. La base démarre vide : aucune limite n'est inventée.
-5. Infrastructures urbaines : routes, bâtiments, équipements
+5. ✅ Infrastructures urbaines : équipements publics (PostGIS, CRUD, import OpenStreetMap, carte, filtres par catégorie, recherche). Routes et bâtiments restent fournis par le fond OpenStreetMap.
 6. Administration : utilisateurs, données, couches
 7. Finalisation : optimisation, sécurité, tests, déploiement

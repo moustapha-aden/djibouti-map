@@ -7,31 +7,62 @@ import { GEO_LEVELS_BY_PRECISION } from "@/config/geography";
 import { useGeography } from "@/hooks/useGeography";
 import { useMap } from "@/hooks/useMap";
 import { geographyFillLayerId } from "@/lib/map/geographyLayers";
+import { FACILITY_POINT_LAYER_ID } from "@/lib/map/infrastructureLayers";
 import type { GeoLevel } from "@/types/geography";
 
 const FIT_PADDING = 60;
 const FIT_MAX_ZOOM = 16;
+const FACILITY_MIN_ZOOM = 16;
 
 /**
- * Connects the administrative polygons to the map interactions:
- * click to select (most specific level first), pointer cursor, and automatic
- * framing of the selected area.
+ * Connects the PostGIS data to the map interactions. A click, in priority order:
+ * provides a location to a form waiting for one, selects a facility, or selects
+ * the most specific administrative area. Also frames the selection.
  */
 export function GeographyMapBridge() {
   const { map } = useMap();
-  const { select, selection, selectedArea, fitRequest } = useGeography();
+  const {
+    select,
+    selectFacility,
+    selection,
+    selectedArea,
+    selectedFacilityId,
+    selectedFacility,
+    fitRequest,
+    isPickingLocation,
+    resolvePickLocation,
+  } = useGeography();
   const fittedRequest = useRef(0);
 
   useEffect(() => {
     if (!map) return;
 
-    const clickableLayers = () =>
-      GEO_LEVELS_BY_PRECISION.map(geographyFillLayerId).filter((layerId) => map.getLayer(layerId));
+    const existing = (layerIds: string[]) => layerIds.filter((layerId) => map.getLayer(layerId));
+    const areaLayers = () => existing(GEO_LEVELS_BY_PRECISION.map(geographyFillLayerId));
 
     const handleClick = (event: MapMouseEvent) => {
-      const layers = clickableLayers();
-      if (layers.length === 0) return;
+      if (resolvePickLocation({ longitude: event.lngLat.lng, latitude: event.lngLat.lat })) return;
 
+      const facilityLayers = existing([FACILITY_POINT_LAYER_ID]);
+      if (facilityLayers.length > 0) {
+        // A few pixels of tolerance: points are small targets, especially on touch screens.
+        const { x, y } = event.point;
+        const facility = map.queryRenderedFeatures(
+          [
+            [x - 6, y - 6],
+            [x + 6, y + 6],
+          ],
+          { layers: facilityLayers },
+        )[0];
+        const facilityId = Number(facility?.properties.id);
+        if (facility && Number.isInteger(facilityId)) {
+          selectFacility(facilityId);
+          return;
+        }
+      }
+
+      const layers = areaLayers();
+      if (layers.length === 0) return;
       const features = map.queryRenderedFeatures(event.point, { layers });
       for (const level of GEO_LEVELS_BY_PRECISION) {
         const feature = features.find((candidate) => candidate.properties.level === level);
@@ -44,7 +75,7 @@ export function GeographyMapBridge() {
     };
 
     const handleMove = (event: MapMouseEvent) => {
-      const layers = clickableLayers();
+      const layers = [...existing([FACILITY_POINT_LAYER_ID]), ...areaLayers()];
       const hovering = layers.length > 0 && map.queryRenderedFeatures(event.point, { layers }).length > 0;
       map.getCanvas().style.cursor = hovering ? "pointer" : "";
     };
@@ -55,8 +86,19 @@ export function GeographyMapBridge() {
       map.off("click", handleClick);
       map.off("mousemove", handleMove);
     };
-  }, [map, select]);
+  }, [map, select, selectFacility, resolvePickLocation]);
 
+  // Crosshair cursor while a form waits for a location (set on the container: it wins over hover).
+  useEffect(() => {
+    if (!map) return;
+    const container = map.getCanvasContainer();
+    container.style.cursor = isPickingLocation ? "crosshair" : "";
+    return () => {
+      container.style.cursor = "";
+    };
+  }, [map, isPickingLocation]);
+
+  // Frame the selected area.
   useEffect(() => {
     if (!map || selectedArea.status !== "success" || fitRequest === fittedRequest.current) return;
 
@@ -77,6 +119,20 @@ export function GeographyMapBridge() {
       { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM },
     );
   }, [map, selection, selectedArea, fitRequest]);
+
+  // Centre on the selected facility.
+  useEffect(() => {
+    if (!map || selectedFacility.status !== "success" || fitRequest === fittedRequest.current) return;
+
+    const facility = selectedFacility.data;
+    if (!facility || facility.id !== selectedFacilityId) return;
+
+    fittedRequest.current = fitRequest;
+    map.easeTo({
+      center: [facility.location.longitude, facility.location.latitude],
+      zoom: Math.max(map.getZoom(), FACILITY_MIN_ZOOM),
+    });
+  }, [map, selectedFacilityId, selectedFacility, fitRequest]);
 
   return null;
 }

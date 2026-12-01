@@ -1,49 +1,85 @@
 "use client";
 
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { GEO_LEVELS } from "@/config/geography";
 import { useAsync } from "@/hooks/useAsync";
-import { GeographyContext, type AreaFormTarget, type GeographyContextValue } from "@/hooks/useGeography";
+import {
+  GeographyContext,
+  type AreaFormTarget,
+  type FacilityFormTarget,
+  type GeographyContextValue,
+  type LngLat,
+} from "@/hooks/useGeography";
 import { getArea } from "@/services/geographyService";
+import { getFacility } from "@/services/infrastructureService";
 import type { AreaDetails, AreaRef, AreaSelection, GeoLevel } from "@/types/geography";
+import type { FacilityDetails } from "@/types/infrastructure";
+import type { SectionId } from "@/types/navigation";
 
 interface GeographyProviderProps {
   children: ReactNode;
   /** UI reaction to a selection (open the information panel, show the map on mobile…). */
-  onSelect?: (selection: AreaSelection) => void;
-  /** UI reaction when a level's explorer must be displayed (form, children list). */
-  onNavigateToLevel?: (level: GeoLevel) => void;
+  onSelect?: () => void;
+  /** UI reaction when a section must be displayed (form, children list). */
+  onNavigate?: (section: SectionId) => void;
 }
 
 const NO_PARENT_FILTERS: Record<GeoLevel, number | null> = { region: null, district: null, neighborhood: null };
 
-/** Shared state of the administrative geography: selection, data version, explorer filters and forms. */
-export function GeographyProvider({ children, onSelect, onNavigateToLevel }: GeographyProviderProps) {
+/**
+ * Shared state of the territory data: selection (area or facility), data version,
+ * explorer filters, open forms and map location picking.
+ */
+export function GeographyProvider({ children, onSelect, onNavigate }: GeographyProviderProps) {
   const [selection, setSelection] = useState<AreaSelection | null>(null);
+  const [selectedFacilityId, setSelectedFacilityId] = useState<number | null>(null);
   const [fitRequest, setFitRequest] = useState(0);
   const [dataVersion, setDataVersion] = useState(0);
   const [parentFilters, setParentFilters] = useState(NO_PARENT_FILTERS);
   const [formTarget, setFormTarget] = useState<AreaFormTarget | null>(null);
+  const [facilityForm, setFacilityForm] = useState<FacilityFormTarget | null>(null);
+  const [isPickingLocation, setIsPickingLocation] = useState(false);
+  const pickCallback = useRef<((location: LngLat) => void) | null>(null);
 
-  const detailsLoader = useCallback(
+  const areaLoader = useCallback(
     (signal: AbortSignal): Promise<AreaDetails | null> =>
       selection ? getArea(selection.level, selection.id, signal) : Promise.resolve(null),
     [selection],
   );
+  const facilityLoader = useCallback(
+    (signal: AbortSignal): Promise<FacilityDetails | null> =>
+      selectedFacilityId !== null ? getFacility(selectedFacilityId, signal) : Promise.resolve(null),
+    [selectedFacilityId],
+  );
   // Refreshed after each change so the panel and the map framing stay accurate.
-  const { state: selectedArea } = useAsync(detailsLoader, dataVersion);
+  const { state: selectedArea } = useAsync(areaLoader, dataVersion);
+  const { state: selectedFacility } = useAsync(facilityLoader, dataVersion);
 
   const select = useCallback(
     (next: AreaSelection, options?: { fit?: boolean }) => {
+      setSelectedFacilityId(null);
       setSelection((current) => (current?.level === next.level && current.id === next.id ? current : next));
       if (options?.fit ?? true) setFitRequest((value) => value + 1);
-      onSelect?.(next);
+      onSelect?.();
     },
     [onSelect],
   );
 
-  const clearSelection = useCallback(() => setSelection(null), []);
+  const selectFacility = useCallback(
+    (id: number, options?: { fit?: boolean }) => {
+      setSelection(null);
+      setSelectedFacilityId(id);
+      if (options?.fit ?? true) setFitRequest((value) => value + 1);
+      onSelect?.();
+    },
+    [onSelect],
+  );
+
+  const clearSelection = useCallback(() => {
+    setSelection(null);
+    setSelectedFacilityId(null);
+  }, []);
   const notifyDataChanged = useCallback(() => setDataVersion((value) => value + 1), []);
 
   const setParentFilter = useCallback((level: GeoLevel, parentId: number | null) => {
@@ -56,50 +92,100 @@ export function GeographyProvider({ children, onSelect, onNavigateToLevel }: Geo
       if (!child) return;
       setParentFilters((current) => ({ ...current, [child]: area.id }));
       setFormTarget(null);
-      onNavigateToLevel?.(child);
+      onNavigate?.(GEO_LEVELS[child].section);
     },
-    [onNavigateToLevel],
+    [onNavigate],
   );
 
   const openForm = useCallback(
     (target: AreaFormTarget) => {
       setFormTarget(target);
-      onNavigateToLevel?.(target.level);
+      onNavigate?.(GEO_LEVELS[target.level].section);
     },
-    [onNavigateToLevel],
+    [onNavigate],
   );
   const closeForm = useCallback(() => setFormTarget(null), []);
+
+  const openFacilityForm = useCallback(
+    (target: FacilityFormTarget) => {
+      setFacilityForm(target);
+      onNavigate?.("infrastructure");
+    },
+    [onNavigate],
+  );
+  const closeFacilityForm = useCallback(() => {
+    setFacilityForm(null);
+    pickCallback.current = null;
+    setIsPickingLocation(false);
+  }, []);
+
+  const pickLocation = useCallback((onPick: (location: LngLat) => void) => {
+    pickCallback.current = onPick;
+    setIsPickingLocation(true);
+  }, []);
+  const cancelPickLocation = useCallback(() => {
+    pickCallback.current = null;
+    setIsPickingLocation(false);
+  }, []);
+  const resolvePickLocation = useCallback((location: LngLat) => {
+    const callback = pickCallback.current;
+    if (!callback) return false;
+    pickCallback.current = null;
+    setIsPickingLocation(false);
+    callback(location);
+    return true;
+  }, []);
 
   const value = useMemo<GeographyContextValue>(
     () => ({
       selection,
       selectedArea,
+      selectedFacilityId,
+      selectedFacility,
       fitRequest,
       dataVersion,
       parentFilters,
       formTarget,
+      facilityForm,
+      isPickingLocation,
       select,
+      selectFacility,
       clearSelection,
       notifyDataChanged,
       setParentFilter,
       showChildren,
       openForm,
       closeForm,
+      openFacilityForm,
+      closeFacilityForm,
+      pickLocation,
+      cancelPickLocation,
+      resolvePickLocation,
     }),
     [
       selection,
       selectedArea,
+      selectedFacilityId,
+      selectedFacility,
       fitRequest,
       dataVersion,
       parentFilters,
       formTarget,
+      facilityForm,
+      isPickingLocation,
       select,
+      selectFacility,
       clearSelection,
       notifyDataChanged,
       setParentFilter,
       showChildren,
       openForm,
       closeForm,
+      openFacilityForm,
+      closeFacilityForm,
+      pickLocation,
+      cancelPickLocation,
+      resolvePickLocation,
     ],
   );
 

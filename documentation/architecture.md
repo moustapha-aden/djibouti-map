@@ -69,6 +69,7 @@ Chaque module regroupe `Models/`, `Services/`, `Http/Controllers/`, `Http/Reques
 | `Regions` | CRUD des régions |
 | `Districts` | CRUD des districts (rattachés à une région) |
 | `Neighborhoods` | CRUD des quartiers (rattachés à un district) |
+| `UrbanInfrastructure` | Équipements publics : CRUD, filtres (catégorie, texte, zone administrative, emprise), GeoJSON, couverture, import OpenStreetMap (`php artisan infrastructure:import-osm`) |
 | `GeographicData` | Données géographiques complémentaires (à venir) |
 | `MapLayers` | Couches cartographiques, activation, styles |
 | `UrbanInfrastructure` | Routes, bâtiments, équipements publics |
@@ -93,6 +94,12 @@ Les éléments transverses restent dans les dossiers standards de Laravel, par e
 | GET | `/{niveau}/geojson` | FeatureCollection (`application/geo+json`) des entités ayant une géométrie |
 | GET | `/geography/search?q=` | Recherche par nom ou code sur les trois niveaux |
 | GET | `/geography/summary` | Couverture : total, entités avec géométrie, répartition par statut |
+| GET | `/facilities` | Équipements paginés (`q`, `category[]`, `data_status`, `region_id` / `district_id` / `neighborhood_id`, `bbox=ouest,sud,est,nord`, `per_page` ≤ 500) |
+| POST, PATCH, DELETE | `/facilities`, `/facilities/{id}` | CRUD (position : `longitude` / `latitude` en WGS 84, dans l'emprise de Djibouti) |
+| GET | `/facilities/{id}` | Détail, avec les zones administratives qui le contiennent (calculées par PostGIS) |
+| GET | `/facilities/geojson`, `/facilities/summary` | Points GeoJSON (filtre `category[]`) ; compteurs par catégorie et par statut |
+
+Les écritures sont limitées à 30 par minute et par IP, les imports à 5 par minute, et l'ensemble de l'API à 300 requêtes par minute.
 | POST | `/geography/{niveau}/import` | Import GeoJSON (multipart : `file`, `source`, propriétés de nom, code et code parent) |
 
 ## Données géographiques
@@ -104,6 +111,14 @@ Les éléments transverses restent dans les dossiers standards de Laravel, par e
 - `geometry` : `geometry(MultiPolygon, 4326)`, **facultative**. Une entité sans limites est enregistrée et affichée « Données géographiques manquantes ». Les Polygon reçus sont convertis en MultiPolygon (`ST_Multi`).
 - **Index spatial GIST** sur chaque géométrie.
 - **Contraintes en base** : `ST_IsValid(geometry)`, SRID 4326 (imposé par le type de colonne), `data_status` dans la liste autorisée, clés étrangères `ON DELETE RESTRICT`.
+
+### Équipements publics (`facilities`)
+
+- `location` : `geometry(Point, 4326)`, obligatoire, avec un **index GIST**. Contraintes en base : catégorie et statut autorisés, point valide.
+- **Le rattachement administratif n'est pas stocké** : il est calculé à la lecture avec `ST_Covers`. Un équipement suit donc automatiquement les limites dès qu'elles sont importées ou corrigées, sans clé étrangère qui deviendrait obsolète.
+- `external_ref` (par exemple `osm:node/123`) rend les imports idempotents. `metadata` (JSON) conserve des informations de la source : gestionnaire, téléphone, horaires…
+- `name` peut être vide : de nombreux équipements n'ont pas de nom dans OpenStreetMap, et l'application affiche alors « Sans nom dans la source » plutôt que d'en inventer un.
+- **Import OSM** : correspondance explicite entre étiquettes OSM et catégories (`OsmTagMapper`) ; ce qui n'est pas reconnu est ignoré, jamais deviné. Les entités hors de Djibouti sont écartées. Seules les entités encore au statut « importée » sont mises à jour. La source et la date sont enregistrées, et l'attribution « © OpenStreetMap contributors » s'affiche sur la carte.
 
 ### Statuts des données
 

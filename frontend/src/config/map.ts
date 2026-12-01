@@ -1,7 +1,9 @@
 import type { LngLatBoundsLike, LngLatLike } from "maplibre-gl";
 
+import type { FacilityCategory } from "@/types/infrastructure";
 import type { MapDisplaySettings } from "@/types/map";
 
+import { FACILITY_CATEGORY_IDS } from "./infrastructure";
 import { DEFAULT_SATELLITE_PROVIDER } from "./mapSources";
 
 /** MapLibre web worker, copied into /public by scripts/copy-maplibre-worker.mjs. */
@@ -48,4 +50,8 @@ export const DEFAULT_MAP_SETTINGS: MapDisplaySettings = {
   terrainExaggeration: 1.5,
   buildings3d: true,
   geoLayers: { region: true, district: true, neighborhood: true },
+  facilities: {
+    visible: true,
+    categories: Object.fromEntries(FACILITY_CATEGORY_IDS.map((id) => [id, true])) as Record<FacilityCategory, boolean>,
+  },
 };

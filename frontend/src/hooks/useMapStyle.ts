@@ -14,19 +14,20 @@ import { useMap } from "./useMap";
  */
 export function useMapStyle() {
   const { settings } = useMap();
-  const { selection, dataVersion } = useGeography();
+  const { selection, selectedFacilityId, dataVersion } = useGeography();
   const { state: vectorStyle, reload } = useAsync(loadVectorStyle);
 
   const style = useMemo<StyleSpecification | null>(
     () =>
       vectorStyle.status === "success"
-        ? composeMapStyle(vectorStyle.data, settings, {
-            dataVersion,
-            visibleLevels: settings.geoLayers,
-            selection,
-          })
+        ? composeMapStyle(
+            vectorStyle.data,
+            settings,
+            { dataVersion, visibleLevels: settings.geoLayers, selection },
+            { dataVersion, selectedId: selectedFacilityId },
+          )
         : null,
-    [vectorStyle, settings, dataVersion, selection],
+    [vectorStyle, settings, dataVersion, selection, selectedFacilityId],
   );
 
   return {

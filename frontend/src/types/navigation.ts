@@ -6,6 +6,7 @@ export type SectionId =
   | "regions"
   | "districts"
   | "neighborhoods"
+  | "infrastructure"
   | "layers"
   | "settings";
 

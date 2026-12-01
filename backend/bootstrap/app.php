@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Geography\Console\ImportGeoJsonCommand;
+use App\Modules\UrbanInfrastructure\Console\ImportOsmFacilitiesCommand;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands([
         ImportGeoJsonCommand::class,
+        ImportOsmFacilitiesCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         // Rate limiting on every API route (limiters defined in AppServiceProvider).

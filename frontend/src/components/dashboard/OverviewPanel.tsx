@@ -3,8 +3,10 @@ import { BackendStatusIndicator } from "@/components/layout/BackendStatusIndicat
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { GEO_LEVELS } from "@/config/geography";
+import { FACILITY_CATEGORIES, FACILITY_CATEGORY_IDS } from "@/config/infrastructure";
 import { useGeography } from "@/hooks/useGeography";
 import { useGeographySummary } from "@/hooks/useGeographyData";
+import { useFacilitySummary } from "@/hooks/useInfrastructureData";
 import type { BackendStatus } from "@/types/api";
 import type { AsyncState } from "@/types/async";
 import type { DataStatus, GeoLevel } from "@/types/geography";
@@ -82,6 +84,51 @@ export function OverviewPanel({ backend }: { backend: AsyncState<BackendStatus> 
           </ul>
         )}
       </section>
+
+      <FacilityOverview />
     </div>
+  );
+}
+
+/** Facility counts per category. */
+function FacilityOverview() {
+  const { state: summary } = useFacilitySummary();
+  const { openFacilityForm } = useGeography();
+
+  return (
+    <section className="space-y-2">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Équipements publics</h3>
+      {summary.status === "loading" && <p className="text-xs text-muted">Chargement…</p>}
+      {summary.status === "error" && (
+        <p role="alert" className="text-xs text-danger">
+          Impossible de charger les équipements : {summary.error.message}
+        </p>
+      )}
+      {summary.status === "success" &&
+        (summary.data.total === 0 ? (
+          <div className="space-y-1 rounded-lg border border-border px-3 py-2.5 text-xs">
+            <StatusBadge tone="warning">Données manquantes</StatusBadge>
+            <p className="text-muted">
+              Ajoutez des équipements, ou importez ceux d&apos;OpenStreetMap avec « php artisan infrastructure:import-osm ».
+            </p>
+            <button type="button" onClick={() => openFacilityForm({ mode: "create" })} className="text-accent hover:underline">
+              Ajouter un équipement
+            </button>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-2 gap-1.5">
+            {FACILITY_CATEGORY_IDS.map((id) => {
+              const { label, color, icon: Icon } = FACILITY_CATEGORIES[id];
+              return (
+                <li key={id} className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-xs">
+                  <Icon className="size-3.5 shrink-0" style={{ color }} aria-hidden />
+                  <span className="min-w-0 flex-1 truncate">{label}</span>
+                  <span className="font-mono text-muted">{summary.data.by_category[id]}</span>
+                </li>
+              );
+            })}
+          </ul>
+        ))}
+    </section>
   );
 }

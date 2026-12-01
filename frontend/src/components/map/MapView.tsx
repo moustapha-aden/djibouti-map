@@ -17,6 +17,7 @@ import { VECTOR_SOURCE_ID } from "@/config/mapSources";
 import { useMapController } from "@/hooks/useMap";
 import { isGeographySource } from "@/lib/map/geographyLayers";
 import { SOURCE_IDS } from "@/lib/map/ids";
+import { FACILITY_SOURCE_ID } from "@/lib/map/infrastructureLayers";
 import { parseViewHash, VIEW_HASH_PARAM } from "@/lib/map/viewHash";
 
 // The version query busts the browser cache whenever maplibre-gl is upgraded.
@@ -33,6 +34,7 @@ const SOURCE_LABELS: Record<string, string> = {
 
 function sourceLabel(sourceId: string | undefined): string {
   if (sourceId && isGeographySource(sourceId)) return "Limites administratives (API Laravel)";
+  if (sourceId === FACILITY_SOURCE_ID) return "Équipements (API Laravel)";
   return (sourceId && SOURCE_LABELS[sourceId]) || "Données cartographiques";
 }
 

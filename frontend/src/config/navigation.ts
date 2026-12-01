@@ -1,4 +1,4 @@
-import { Building2, Compass, House, Layers, LayoutGrid, Map as MapIcon, Settings } from "lucide-react";
+import { Building2, Compass, Hospital, House, Layers, LayoutGrid, Map as MapIcon, Settings } from "lucide-react";
 
 import type { GeoLevel } from "@/types/geography";
 import type { NavItem, SectionId } from "@/types/navigation";
@@ -9,6 +9,7 @@ export const MAIN_NAV_ITEMS: readonly NavItem[] = [
   { id: "regions", label: "Régions", icon: MapIcon },
   { id: "districts", label: "Districts", icon: LayoutGrid },
   { id: "neighborhoods", label: "Quartiers", icon: Building2 },
+  { id: "infrastructure", label: "Infrastructures", icon: Hospital },
   { id: "layers", label: "Couches cartographiques", icon: Layers },
 ];
 

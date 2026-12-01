@@ -9,19 +9,15 @@ import { MapProvider } from "@/components/map/MapProvider";
 import { MapStatusBar } from "@/components/map/MapStatusBar";
 import { MapToolbar } from "@/components/map/MapToolbar";
 import { MapViewport } from "@/components/map/MapViewport";
-import { GEO_LEVELS } from "@/config/geography";
 import { useBackendStatus } from "@/hooks/useBackendStatus";
 import { cn } from "@/lib/cn";
-import type { GeoLevel } from "@/types/geography";
 import type { SectionId } from "@/types/navigation";
 
 import { Header } from "./Header";
+import { PANEL_CLASSES } from "./panelClasses";
+import { SectionAside } from "./SectionAside";
 import { SectionPanel } from "./SectionPanel";
 import { Sidebar } from "./Sidebar";
-
-/** Floating sheet on mobile, docked column from the md breakpoint. */
-const PANEL_CLASSES =
-  "absolute z-20 flex flex-col border-border bg-surface shadow-xl md:static md:z-auto md:w-80 md:shrink-0 md:shadow-none";
 
 const DESKTOP_QUERY = "(min-width: 768px)";
 
@@ -42,8 +38,8 @@ export function AppShell() {
     if (!window.matchMedia(DESKTOP_QUERY).matches) setActiveSection("explore");
   }, []);
 
-  const handleNavigateToLevel = useCallback((level: GeoLevel) => {
-    setActiveSection(GEO_LEVELS[level].section);
+  const handleNavigate = useCallback((section: SectionId) => {
+    setActiveSection(section);
     setMobileNavOpen(false);
   }, []);
 
@@ -70,7 +66,7 @@ export function AppShell() {
   };
 
   return (
-    <GeographyProvider onSelect={handleAreaSelected} onNavigateToLevel={handleNavigateToLevel}>
+    <GeographyProvider onSelect={handleAreaSelected} onNavigate={handleNavigate}>
       <MapProvider>
         <div className="flex h-dvh overflow-hidden bg-canvas text-foreground">
           {mobileNavOpen && (
@@ -100,14 +96,14 @@ export function AppShell() {
 
             <main className="relative flex min-h-0 flex-1">
               {activeSection !== "explore" && (
-                <aside aria-label="Panneau de section" className={cn(PANEL_CLASSES, "inset-0 md:border-r")}>
+                <SectionAside>
                   <SectionPanel
                     section={activeSection}
                     backend={backend}
                     onReloadBackend={reloadBackend}
                     onClose={() => setActiveSection("explore")}
                   />
-                </aside>
+                </SectionAside>
               )}
 
               <div className="relative min-w-0 flex-1">

@@ -7,5 +7,5 @@ export const MAP_LAYERS: readonly MapLayerDefinition[] = [
   { id: "boundaries", label: "Frontières nationales", description: "OpenStreetMap, via le fond de carte", source: { kind: "basemap" } },
   { id: "roads", label: "Routes", description: "OpenStreetMap, via le fond de carte", source: { kind: "basemap" } },
   { id: "buildings", label: "Bâtiments", description: "OpenStreetMap — réglage 3D dans « Style de carte »", source: { kind: "basemap" } },
-  { id: "infrastructure", label: "Infrastructures", description: "Équipements et services publics", source: { kind: "planned" } },
+  { id: "infrastructure", label: "Infrastructures", description: "Équipements publics (PostGIS)", source: { kind: "facilities" } },
 ];
