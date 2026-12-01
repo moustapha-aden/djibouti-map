@@ -2,6 +2,8 @@ import type { LngLatBoundsLike, LngLatLike } from "maplibre-gl";
 
 import type { MapDisplaySettings } from "@/types/map";
 
+import { DEFAULT_SATELLITE_PROVIDER } from "./mapSources";
+
 /** MapLibre web worker, copied into /public by scripts/copy-maplibre-worker.mjs. */
 export const MAPLIBRE_WORKER_PATH = "/vendor/maplibre-gl-worker.mjs";
 
@@ -41,6 +43,7 @@ export const TERRAIN_EXAGGERATION = { min: 1, max: 3, step: 0.5 } as const;
 
 export const DEFAULT_MAP_SETTINGS: MapDisplaySettings = {
   basemap: "standard",
+  satelliteProvider: DEFAULT_SATELLITE_PROVIDER,
   terrain: false,
   terrainExaggeration: 1.5,
   buildings3d: true,

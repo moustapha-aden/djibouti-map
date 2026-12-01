@@ -17,7 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ImportGeoJsonCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Rate limiting on every API route (limiters defined in AppServiceProvider).
+        $middleware->throttleApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -1,7 +1,7 @@
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from "@maplibre/maplibre-gl-style-spec";
 
-import { SATELLITE_PROVIDER, VECTOR_SOURCE_ID } from "@/config/mapSources";
-import type { BasemapId } from "@/types/map";
+import { satelliteProvider, VECTOR_SOURCE_ID } from "@/config/mapSources";
+import type { BasemapId, SatelliteProviderId } from "@/types/map";
 
 import { LAYER_IDS, SOURCE_IDS } from "./ids";
 
@@ -46,13 +46,14 @@ function forImagery(layer: LayerSpecification): LayerSpecification {
   return isTextLabel(layer) ? { ...layer, paint: { ...layer.paint, ...IMAGERY_LABEL_PAINT } } : layer;
 }
 
-function satelliteSource(): SourceSpecification {
+function satelliteSource(providerId: SatelliteProviderId): SourceSpecification {
+  const provider = satelliteProvider(providerId);
   return {
     type: "raster",
-    tiles: SATELLITE_PROVIDER.tiles,
-    tileSize: SATELLITE_PROVIDER.tileSize,
-    maxzoom: SATELLITE_PROVIDER.maxzoom,
-    attribution: SATELLITE_PROVIDER.attribution,
+    tiles: provider.tiles,
+    tileSize: provider.tileSize,
+    maxzoom: provider.maxzoom,
+    attribution: provider.attribution,
   };
 }
 
@@ -71,7 +72,11 @@ const SATELLITE_LAYERS: LayerSpecification[] = [
  * - satellite: imagery + labels (places, neighborhoods, streets, points of interest);
  * - hybrid: imagery + roads, boundaries and runways + every label.
  */
-export function buildBasemapLayers(vectorStyle: StyleSpecification, basemap: BasemapId): BasemapLayers {
+export function buildBasemapLayers(
+  vectorStyle: StyleSpecification,
+  basemap: BasemapId,
+  imagery: SatelliteProviderId,
+): BasemapLayers {
   const vectorLayers = vectorStyle.layers.filter((layer) => !isVectorBuildingLayer(layer));
 
   if (basemap === "standard") {
@@ -86,7 +91,10 @@ export function buildBasemapLayers(vectorStyle: StyleSpecification, basemap: Bas
 
   return {
     // The vector source provides labels, roads and buildings over the imagery.
-    sources: { [VECTOR_SOURCE_ID]: vectorStyle.sources[VECTOR_SOURCE_ID], [SOURCE_IDS.satellite]: satelliteSource() },
+    sources: {
+      [VECTOR_SOURCE_ID]: vectorStyle.sources[VECTOR_SOURCE_ID],
+      [SOURCE_IDS.satellite]: satelliteSource(imagery),
+    },
     layers: [...SATELLITE_LAYERS, ...overlay.map(forImagery)],
   };
 }

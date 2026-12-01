@@ -5,11 +5,17 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Switch } from "@/components/ui/Switch";
 import { BASEMAPS } from "@/config/basemaps";
 import { TERRAIN_EXAGGERATION } from "@/config/map";
-import { SATELLITE_PROVIDER } from "@/config/mapSources";
+import { SATELLITE_PROVIDERS } from "@/config/mapSources";
 import { useDismiss } from "@/hooks/useDismiss";
 import { useMap, useMapController } from "@/hooks/useMap";
 import { cn } from "@/lib/cn";
 import { BUILDING_COLORS } from "@/lib/map/buildingLayers";
+import type { SatelliteProviderId } from "@/types/map";
+
+const IMAGERY_CHOICES: readonly { id: SatelliteProviderId; label: string; fallbackDescription: string }[] = [
+  { id: "esri", label: "Esri (haute résolution)", fallbackDescription: "Clé ArcGIS non configurée" },
+  { id: "sentinel2", label: "Sentinel-2", fallbackDescription: "10 m" },
+];
 
 function SectionTitle({ children }: { children: string }) {
   return <h3 className="px-2 text-[11px] font-semibold uppercase tracking-wide text-muted">{children}</h3>;
@@ -74,13 +80,41 @@ export function MapStyleMenu() {
                 );
               })}
             </div>
-            {settings.basemap !== "standard" && (
-              <p className="px-2 text-[11px] leading-relaxed text-muted">
-                Imagerie : {SATELLITE_PROVIDER.label}
-                {SATELLITE_PROVIDER.maxzoom <= 14 && " — floue à l'échelle des rues (résolution 10 m)."}
-              </p>
-            )}
           </section>
+
+          {settings.basemap !== "standard" && (
+            <section className="space-y-1">
+              <SectionTitle>Source de l&apos;imagerie</SectionTitle>
+              <div role="radiogroup" aria-label="Source de l'imagerie" className="grid grid-cols-2 gap-1">
+                {IMAGERY_CHOICES.map(({ id, label, fallbackDescription }) => {
+                  const provider = SATELLITE_PROVIDERS[id];
+                  const selected = settings.satelliteProvider === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={!provider}
+                      onClick={() => updateSettings({ satelliteProvider: id })}
+                      className={cn(
+                        "rounded-md border px-2.5 py-1.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                        selected ? "border-accent/60 bg-accent/10" : "border-border enabled:hover:bg-surface-hover",
+                      )}
+                    >
+                      <span className={cn("block text-xs font-medium", selected && "text-accent")}>{label}</span>
+                      <span className="block text-[11px] text-muted">{provider?.description ?? fallbackDescription}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {!SATELLITE_PROVIDERS.esri && (
+                <p className="px-2 text-[11px] leading-relaxed text-muted">
+                  Imagerie haute résolution : renseignez NEXT_PUBLIC_ARCGIS_API_KEY dans frontend/.env.local.
+                </p>
+              )}
+            </section>
+          )}
 
           <section className="space-y-1">
             <SectionTitle>Relief</SectionTitle>

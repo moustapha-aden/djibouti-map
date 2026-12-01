@@ -3,6 +3,8 @@
  * of Djibouti; see documentation/sources-cartographiques.md.
  */
 
+import type { SatelliteProviderId } from "@/types/map";
+
 /**
  * Vector base map style: OpenFreeMap "Liberty" (OpenMapTiles schema,
  * OpenStreetMap data, ODbL). Also provides the building footprints and heights.
@@ -14,22 +16,24 @@ export const VECTOR_STYLE_URL =
 export const VECTOR_SOURCE_ID = "openmaptiles";
 
 export interface RasterProvider {
-  id: string;
+  id: SatelliteProviderId;
   label: string;
+  description: string;
   tiles: string[];
   tileSize: number;
-  /** Highest zoom with native data; MapLibre over-zooms beyond it. */
+  /** Highest zoom with native data; MapLibre over-zooms beyond it (no extra tile requests). */
   maxzoom: number;
   attribution: string;
 }
 
 /**
- * Sentinel-2 cloudless 2016 by EOX — CC BY 4.0 (free, including commercial use).
+ * Sentinel-2 cloudless 2016 by EOX — CC BY 4.0 (free, including commercial use, no key).
  * 10 m resolution: sharp at country/city scale, blurry at street level (> z14).
  */
-const EOX_S2_CLOUDLESS_2016: RasterProvider = {
-  id: "eox-s2cloudless-2016",
-  label: "Sentinel-2 cloudless 2016 (EOX, 10 m)",
+const SENTINEL2: RasterProvider = {
+  id: "sentinel2",
+  label: "Sentinel-2 (EOX)",
+  description: "10 m · libre (CC BY 4.0), sans clé",
   tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"],
   tileSize: 256,
   maxzoom: 14,
@@ -38,28 +42,51 @@ const EOX_S2_CLOUDLESS_2016: RasterProvider = {
 };
 
 /**
- * Esri World Imagery through ArcGIS Location Platform — requires an API key
- * (NEXT_PUBLIC_ARCGIS_API_KEY). Sub-metre imagery over Djibouti-ville.
+ * Esri World Imagery through ArcGIS Location Platform (requests to ibasemaps-api.arcgis.com
+ * count as "basemap tiles": 2M free per month; a free account is cut off, not billed, beyond).
+ * Over Djibouti: Vantor imagery 0.31–0.5 m (2022–2024), published up to zoom 19
+ * ("World Imagery" z12–17, "High Resolution 60cm" z18, "High Resolution 30cm" z19).
+ * The key is public by nature (sent with every tile request): restrict it by referrer
+ * and to the Basemaps privilege in the ArcGIS dashboard.
  */
 function esriWorldImagery(apiKey: string): RasterProvider {
   return {
-    id: "esri-world-imagery",
-    label: "Esri World Imagery (haute résolution)",
+    id: "esri",
+    label: "Esri World Imagery",
+    description: "0,3–0,5 m sur Djibouti · clé ArcGIS",
     tiles: [
       `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=${encodeURIComponent(apiKey)}`,
     ],
     tileSize: 256,
+    // Native tiles exist up to z19 over Djibouti: capping lower would stretch tiles (blur).
     maxzoom: 19,
-    attribution: "Powered by Esri | Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community",
+    // Required attribution; copyright text published by the World_Imagery service.
+    attribution: "Powered by Esri | Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community",
   };
 }
 
-const ARCGIS_API_KEY = process.env.NEXT_PUBLIC_ARCGIS_API_KEY;
+const ARCGIS_API_KEY = process.env.NEXT_PUBLIC_ARCGIS_API_KEY?.trim() || null;
 
-/** Esri when an ArcGIS key is configured, otherwise the openly licensed Sentinel-2 mosaic. */
-export const SATELLITE_PROVIDER: RasterProvider = ARCGIS_API_KEY
-  ? esriWorldImagery(ARCGIS_API_KEY)
-  : EOX_S2_CLOUDLESS_2016;
+/** Imagery providers usable in this environment (Esri only when a key is configured). */
+export const SATELLITE_PROVIDERS: Partial<Record<SatelliteProviderId, RasterProvider>> = {
+  ...(ARCGIS_API_KEY ? { esri: esriWorldImagery(ARCGIS_API_KEY) } : {}),
+  sentinel2: SENTINEL2,
+};
+
+/**
+ * Default imagery: NEXT_PUBLIC_SATELLITE_PROVIDER when available, otherwise Esri if a key
+ * is configured, otherwise Sentinel-2.
+ */
+export const DEFAULT_SATELLITE_PROVIDER: SatelliteProviderId = (() => {
+  const requested = process.env.NEXT_PUBLIC_SATELLITE_PROVIDER;
+  if ((requested === "esri" || requested === "sentinel2") && SATELLITE_PROVIDERS[requested]) return requested;
+  return SATELLITE_PROVIDERS.esri ? "esri" : "sentinel2";
+})();
+
+/** Provider to use, falling back to Sentinel-2 when the requested one is unavailable. */
+export function satelliteProvider(id: SatelliteProviderId): RasterProvider {
+  return SATELLITE_PROVIDERS[id] ?? SENTINEL2;
+}
 
 /**
  * Terrain Tiles on AWS (Mapzen / Tilezen Joerd), Terrarium encoding.

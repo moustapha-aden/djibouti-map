@@ -5,6 +5,7 @@ namespace App\Modules\Geography\Services;
 use App\Modules\Geography\Enums\GeoLevel;
 use App\Modules\Geography\Exceptions\AreaHasChildrenException;
 use App\Modules\Geography\Models\AdministrativeArea;
+use App\Modules\Geography\Support\LikePattern;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
@@ -32,8 +33,8 @@ abstract class AdministrativeAreaService
         return $this->baseQuery()
             ->when($filters['q'] ?? null, function (Builder $query, string $search) use ($table): void {
                 $query->where(function (Builder $query) use ($search, $table): void {
-                    $query->whereLike("{$table}.name", "%{$search}%")
-                        ->orWhereLike("{$table}.code", "%{$search}%");
+                    $query->whereLike("{$table}.name", LikePattern::contains($search))
+                        ->orWhereLike("{$table}.code", LikePattern::contains($search));
                 });
             })
             ->when($filters['data_status'] ?? null, fn (Builder $query, string $status) => $query->where("{$table}.data_status", $status))

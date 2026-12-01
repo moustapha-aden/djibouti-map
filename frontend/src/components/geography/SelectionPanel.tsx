@@ -11,6 +11,7 @@ import type { AreaDetails } from "@/types/geography";
 
 import { DataStatusBadge, GeometryBadge } from "./AreaBadges";
 import { MissingGeometryNotice } from "./MissingGeometryNotice";
+import { ParentCoverageNotice } from "./ParentCoverageNotice";
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -72,6 +73,7 @@ function AreaDetailsView({ area }: { area: AreaDetails }) {
       </div>
 
       {!area.has_geometry && <MissingGeometryNotice name={area.name} />}
+      <ParentCoverageNotice area={area} />
 
       <dl className="divide-y divide-border text-xs">
         <Detail label="Code">

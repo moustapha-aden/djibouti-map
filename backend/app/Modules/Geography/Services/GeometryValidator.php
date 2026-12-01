@@ -48,6 +48,10 @@ final class GeometryValidator
             return ["Système de coordonnées non accepté ({$this->describe($crs)}) : WGS 84 (EPSG:4326) attendu."];
         }
 
+        if (! $this->hasWellFormedCoordinates($geometry['type'], $geometry['coordinates'])) {
+            return ['Coordonnées mal formées : chaque position doit contenir une longitude et une latitude numériques, et chaque anneau au moins 4 positions.'];
+        }
+
         $checks = $this->spatialChecks($geometry);
         if ($checks === null) {
             return ['GeoJSON illisible : les coordonnées ne forment pas une géométrie valide.'];
@@ -66,6 +70,30 @@ final class GeometryValidator
         }
 
         return $errors;
+    }
+
+    /**
+     * Structure check before PostGIS: nested arrays of numeric positions
+     * ([lng, lat] or [lng, lat, z]), rings of at least 4 positions.
+     */
+    private function hasWellFormedCoordinates(string $type, mixed $coordinates): bool
+    {
+        $isPosition = fn (mixed $position): bool => is_array($position)
+            && array_is_list($position)
+            && count($position) >= 2 && count($position) <= 4
+            && array_reduce($position, fn (bool $valid, mixed $value): bool => $valid && (is_int($value) || is_float($value)), true);
+        $isRing = fn (mixed $ring): bool => is_array($ring) && count($ring) >= 4
+            && array_reduce($ring, fn (bool $valid, mixed $position): bool => $valid && $isPosition($position), true);
+        $isPolygon = fn (mixed $rings): bool => is_array($rings) && $rings !== []
+            && array_reduce($rings, fn (bool $valid, mixed $ring): bool => $valid && $isRing($ring), true);
+
+        if (! is_array($coordinates) || $coordinates === []) {
+            return false;
+        }
+
+        return $type === 'Polygon'
+            ? $isPolygon($coordinates)
+            : array_reduce($coordinates, fn (bool $valid, mixed $polygon): bool => $valid && $isPolygon($polygon), true);
     }
 
     /**

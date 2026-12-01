@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property float|null $bbox_south
  * @property float|null $bbox_east
  * @property float|null $bbox_north
+ * @property float|null $parent_coverage
  */
 abstract class AdministrativeArea extends Model
 {
@@ -50,6 +51,7 @@ abstract class AdministrativeArea extends Model
             'bbox_south' => 'float',
             'bbox_east' => 'float',
             'bbox_north' => 'float',
+            'parent_coverage' => 'float',
         ];
     }
 
@@ -72,12 +74,14 @@ abstract class AdministrativeArea extends Model
     }
 
     /**
-     * Adds the geometry as GeoJSON, its geodesic area (km²) and bounding box.
+     * Adds the geometry as GeoJSON, its geodesic area (km²), bounding box and,
+     * for child levels, the share of its area lying inside its parent (parent_coverage).
      */
     #[Scope]
     protected function withSpatialData(Builder $query): void
     {
-        $geometry = $this->getTable().'.geometry';
+        $table = $this->getTable();
+        $geometry = "{$table}.geometry";
 
         $query->selectRaw(
             "ST_AsGeoJSON({$geometry}, 7) AS geometry_geojson,
@@ -85,5 +89,16 @@ abstract class AdministrativeArea extends Model
              ST_XMin({$geometry}) AS bbox_west, ST_YMin({$geometry}) AS bbox_south,
              ST_XMax({$geometry}) AS bbox_east, ST_YMax({$geometry}) AS bbox_north"
         );
+
+        $level = static::level();
+        if ($parent = $level->parent()) {
+            // 1 = entirely inside the parent; null when either geometry is missing.
+            $query->selectRaw(
+                "(SELECT ST_Area(ST_Intersection({$geometry}, parent.geometry)::geography)
+                         / NULLIF(ST_Area({$geometry}::geography), 0)
+                  FROM {$parent->table()} AS parent
+                  WHERE parent.id = {$table}.{$level->parentKey()} AND parent.geometry IS NOT NULL) AS parent_coverage"
+            );
+        }
     }
 }

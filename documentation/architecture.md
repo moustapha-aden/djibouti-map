@@ -51,7 +51,9 @@ MapProvider (contexte : instance de carte et état de chargement)
   MapView ─► map.setStyle(style, { diff: true })   seules les différences sont appliquées
   ```
   Le style vectoriel OpenFreeMap n'est téléchargé qu'une fois (`services/vectorStyleService.ts`). Les fournisseurs sont déclarés dans `config/mapSources.ts`, et leurs licences dans [sources-cartographiques.md](sources-cartographiques.md).
-- **Futures couches PostGIS (phase 4)** : elles s'ajouteront comme un module supplémentaire dans `composeMapStyle` (source GeoJSON ou tuiles vectorielles servies par Laravel). Elles survivront ainsi automatiquement aux changements de fond de carte.
+- **Couches administratives PostGIS (phase 4)** : `lib/map/geographyLayers.ts` ajoute une source GeoJSON par niveau (`/api/v1/{regions|districts|neighborhoods}/geojson?v={version}`), avec remplissage, contour et surlignage de la sélection. La version change après chaque création, modification, suppression ou import, et MapLibre recharge alors les données. Ces couches restent sous les étiquettes et survivent aux changements de fond de carte.
+- **Satellite et hybride** : l'imagerie est toujours la couche du bas. Le mode satellite y superpose les étiquettes OpenStreetMap (lieux, quartiers, rues, points d'intérêt) ; le mode hybride ajoute les routes, les frontières et les pistes. Les étiquettes passent en texte clair avec un halo sombre pour rester lisibles sur l'image.
+- **Géographie dans l'interface** : `GeographyProvider` (sélection, détails de l'entité sélectionnée, version des données, filtres, formulaire ouvert) ; `GeographyMapBridge` (clic sur un polygone : le niveau le plus précis l'emporte ; cadrage automatique) ; `GeographyExplorer` (liste, filtre, création, modification, import) ; `SelectionPanel` (fiche détaillée) ; `GeographySearch` (recherche dans l'en-tête).
 - **Vue partageable** : la position de la caméra est conservée dans l'URL (`#map=zoom/lat/lng/cap/inclinaison`).
 - **Configuration** : `config/map.ts` (vue initiale sur Djibouti-ville, emprise du pays, limites de zoom et d'inclinaison, exagération du relief, réglages par défaut).
 - **Worker** : MapLibre 6 charge son worker depuis `public/vendor/` (`setWorkerUrl`), copié depuis `node_modules` avant `dev` et `build`.
@@ -63,8 +65,11 @@ Chaque module regroupe `Models/`, `Services/`, `Http/Controllers/`, `Http/Reques
 
 | Module | Périmètre |
 |---|---|
-| `Geography` | Régions, districts, quartiers, frontières |
-| `GeographicData` | Géométries, coordonnées, import/export GeoJSON, requêtes spatiales PostGIS |
+| `Geography` | Socle commun : niveaux (`GeoLevel`), statuts (`DataStatus`), modèle abstrait `AdministrativeArea`, validation PostGIS des géométries, service CRUD générique, export GeoJSON, recherche, couverture, import GeoJSON (API et `php artisan geography:import`) |
+| `Regions` | CRUD des régions |
+| `Districts` | CRUD des districts (rattachés à une région) |
+| `Neighborhoods` | CRUD des quartiers (rattachés à un district) |
+| `GeographicData` | Données géographiques complémentaires (à venir) |
 | `MapLayers` | Couches cartographiques, activation, styles |
 | `UrbanInfrastructure` | Routes, bâtiments, équipements publics |
 | `Users` | Authentification (Sanctum), utilisateurs, rôles et permissions |
@@ -74,23 +79,55 @@ Les éléments transverses restent dans les dossiers standards de Laravel, par e
 
 **Types spatiaux** : `geometry` (SRID 4326) pour les limites administratives et les calculs topologiques ; `geography` lorsque des distances ou des surfaces réelles en mètres sont nécessaires.
 
-**Tests** : la suite utilise SQLite en mémoire tant qu'il n'existe pas de table spatiale, et la migration PostGIS est ignorée hors PostgreSQL. Dès l'apparition des premières colonnes spatiales (phase 4), une base de test PostGIS dédiée sera nécessaire.
+**Tests** : la suite PHPUnit tourne sur une base PostGIS dédiée, `djibouti_map_test` (voir `phpunit.xml`), et n'écrit jamais dans la base de développement. Les fixtures géométriques sont des carrés synthétiques (`tests/Concerns/GeometryFixtures.php`), jamais des limites réelles.
+
+### API géographique (`/api/v1`)
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/regions`, `/districts`, `/neighborhoods` | Liste (filtres `q`, `data_status`, `region_id` / `district_id`) |
+| POST | idem | Création (201) |
+| GET | `/{niveau}/{id}` | Détail : géométrie GeoJSON, superficie (km²), emprise, parent, nombre d'enfants |
+| PUT/PATCH | `/{niveau}/{id}` | Modification (`geometry` absente = inchangée, `null` = supprimée) |
+| DELETE | `/{niveau}/{id}` | Suppression (204), ou **409** si des enfants y sont rattachés |
+| GET | `/{niveau}/geojson` | FeatureCollection (`application/geo+json`) des entités ayant une géométrie |
+| GET | `/geography/search?q=` | Recherche par nom ou code sur les trois niveaux |
+| GET | `/geography/summary` | Couverture : total, entités avec géométrie, répartition par statut |
+| POST | `/geography/{niveau}/import` | Import GeoJSON (multipart : `file`, `source`, propriétés de nom, code et code parent) |
 
 ## Données géographiques
 
-Fichiers attendus dans `frontend/public/geojson/` (sources transitoires, en attendant que l'API serve les géométries administrées) :
+### Schéma PostGIS
 
-| Fichier | Contenu |
+`regions`, `districts` (`region_id`) et `neighborhoods` (`district_id`) partagent les colonnes `name`, `code` (unique), `description`, `geometry`, `data_status`, `source` et les horodatages.
+
+- `geometry` : `geometry(MultiPolygon, 4326)`, **facultative**. Une entité sans limites est enregistrée et affichée « Données géographiques manquantes ». Les Polygon reçus sont convertis en MultiPolygon (`ST_Multi`).
+- **Index spatial GIST** sur chaque géométrie.
+- **Contraintes en base** : `ST_IsValid(geometry)`, SRID 4326 (imposé par le type de colonne), `data_status` dans la liste autorisée, clés étrangères `ON DELETE RESTRICT`.
+
+### Statuts des données
+
+| Statut | Signification |
 |---|---|
-| `country.geojson` | Frontières nationales |
-| `regions.geojson` | Régions |
-| `districts.geojson` | Districts |
-| `neighborhoods.geojson` | Quartiers de Djibouti-ville |
+| `official` | Validée par rapport à une source officielle : **la source est obligatoire** |
+| `imported` | Chargée depuis un fichier GeoJSON, pas encore validée |
+| `pending` | Saisie ou modifiée manuellement, en attente de validation (statut par défaut) |
 
-Règles :
-1. Chaque fichier doit être une `FeatureCollection` issue d'une source vérifiée, documentée et dont la licence est compatible avec le projet.
-2. Aucune frontière n'est générée, approximée ou dessinée à la main.
-3. Un fichier absent ou vide est affiché comme **« Données manquantes »**. Un fichier mal formé est affiché comme **« Fichier invalide »**.
+Un import **ne remplace jamais** une donnée `official`.
+
+### Validation des géométries (avant enregistrement)
+
+1. Objet GeoJSON de type `Polygon` ou `MultiPolygon` ;
+2. Système de coordonnées WGS 84 (un `crs` différent est refusé) ;
+3. Topologie valide selon PostGIS (`ST_IsValid`, raison renvoyée à l'utilisateur) ;
+4. Géométrie non vide et située dans une **enveloppe large autour de Djibouti**. Il s'agit d'un contrôle de cohérence, pas d'une frontière : il détecte les coordonnées inversées ou exprimées dans un autre système.
+
+### Règles
+
+1. Aucune frontière n'est générée, approximée ou dessinée à la main : les géométries proviennent uniquement de fichiers GeoJSON de sources vérifiées.
+2. Aucune donnée n'est pré-remplie : la base démarre vide.
+3. L'import est **tout-ou-rien** : si une seule entité est invalide, rien n'est écrit, et les erreurs sont listées entité par entité.
+4. Une suppression qui casserait la hiérarchie est refusée, par l'API (409) et par la base (RESTRICT).
 
 ## Infrastructure
 

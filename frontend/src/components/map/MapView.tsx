@@ -31,15 +31,9 @@ const SOURCE_LABELS: Record<string, string> = {
   [SOURCE_IDS.hillshadeDem]: "Modèle d'élévation (relief)",
 };
 
-function describeSourceError(sourceId: string | undefined): string {
-  const label = sourceId && isGeographySource(sourceId)
-    ? "Limites administratives (API Laravel)"
-    : sourceId
-      ? SOURCE_LABELS[sourceId]
-      : undefined;
-  return label
-    ? `${label} : certaines tuiles n'ont pas pu être chargées.`
-    : "Certaines données cartographiques n'ont pas pu être chargées.";
+function sourceLabel(sourceId: string | undefined): string {
+  if (sourceId && isGeographySource(sourceId)) return "Limites administratives (API Laravel)";
+  return (sourceId && SOURCE_LABELS[sourceId]) || "Données cartographiques";
 }
 
 interface MapViewProps {
@@ -105,12 +99,16 @@ export function MapView({ style }: MapViewProps) {
     map.on("error", (event) => {
       // Already surfaced in the UI: logged as a warning for diagnostics only.
       console.warn("[MapView]", event.error);
-      const sourceId = (event as { sourceId?: string }).sourceId;
-      setLoadState(
-        loaded
-          ? { status: "degraded", message: describeSourceError(sourceId) }
-          : { status: "error", message: BASEMAP_UNAVAILABLE },
-      );
+      if (!loaded) {
+        setLoadState({ status: "error", message: BASEMAP_UNAVAILABLE });
+        return;
+      }
+      // Every failing source stays listed, so one source cannot hide another.
+      const label = sourceLabel((event as { sourceId?: string }).sourceId);
+      setLoadState((current) => {
+        const sources = current.status === "degraded" ? current.sources : [];
+        return sources.includes(label) ? current : { status: "degraded", sources: [...sources, label] };
+      });
     });
 
     // Keeps the canvas in sync when side panels open or close.

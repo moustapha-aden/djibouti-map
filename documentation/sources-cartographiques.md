@@ -5,11 +5,52 @@ Inventaire des fournisseurs de données externes utilisés par la carte, avec le
 | Usage | Fournisseur | Licence / conditions | Couverture de Djibouti |
 |---|---|---|---|
 | Fond standard, routes, noms, bâtiments | [OpenFreeMap](https://openfreemap.org) (style *Liberty*, schéma OpenMapTiles) | Données © OpenStreetMap (ODbL). Service gratuit, sans clé | Complète. Mise à jour régulière à partir d'OSM |
-| Imagerie satellite (par défaut) | [Sentinel-2 cloudless 2016](https://s2maps.eu), EOX IT Services | **CC BY 4.0** : usage libre, y compris commercial, avec attribution. Les millésimes 2018 et suivants sont en CC BY-NC-SA, non retenus | Complète, **résolution 10 m** : nette jusqu'au zoom 13, floue à l'échelle des rues |
-| Imagerie satellite (option) | Esri World Imagery via ArcGIS Location Platform | Nécessite une **clé d'API** (`NEXT_PUBLIC_ARCGIS_API_KEY`) et la mention « Powered by Esri ». Sans clé, l'accès direct aux tuiles n'est pas couvert par les conditions d'Esri, il n'est donc pas utilisé | Haute résolution (submétrique) sur Djibouti-ville |
+| Imagerie satellite haute résolution (par défaut si une clé est configurée) | Esri World Imagery via ArcGIS Location Platform (`ibasemaps-api.arcgis.com`) | **Clé d'API obligatoire** (`NEXT_PUBLIC_ARCGIS_API_KEY`). Mention obligatoire : « Powered by Esri \| Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community ». Voir les quotas ci-dessous | **0,31 à 0,5 m** sur tout le territoire, prises de vue Vantor de 2022 à 2024. Publiée jusqu'au zoom 19 (voir le tableau) |
+| Imagerie satellite libre (repli) | [Sentinel-2 cloudless 2016](https://s2maps.eu), EOX IT Services | **CC BY 4.0** : usage libre, y compris commercial, avec attribution. Les millésimes 2018 et suivants sont en CC BY-NC-SA, non retenus | Complète, **résolution 10 m** : nette jusqu'au zoom 13, floue à l'échelle des rues |
 | Relief (DEM) | [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (Mapzen / Tilezen Joerd), encodage Terrarium | Données ouvertes, attribution requise. Pour Djibouti : SRTM et GMTED2010 (USGS), ETOPO1 (NOAA) | Complète, **~30 m** (SRTM). Source limitée au zoom 13, au-delà duquel il n'y a pas de détail réel supplémentaire |
 
 Toutes les attributions sont affichées automatiquement par la carte (bouton ⓘ en bas à droite).
+
+## Modes Satellite et Hybride
+
+L'imagerie est toujours la couche la plus basse. Les informations géographiques proviennent des données OpenStreetMap réelles (OpenFreeMap) et sont superposées :
+
+| Mode | Contenu |
+|---|---|
+| Satellite | Imagerie, plus les noms : villes et quartiers, rues, points d'intérêt, plans d'eau, aéroports |
+| Hybride | Imagerie, routes (y compris tunnels, ponts, voies ferrées), frontières, pistes, et tous les noms et panneaux routiers |
+
+Dans les deux modes, les étiquettes s'affichent en texte clair avec un halo sombre, car le style vectoriel est conçu pour un fond clair. Les limites administratives gérées dans PostGIS s'affichent dans tous les modes.
+
+## Esri World Imagery : qualité, quotas et sécurité
+
+**Qualité mesurée sur Djibouti.** Ces informations proviennent des métadonnées publiques du service World_Imagery, consultées le 01/12/2026 sans télécharger de tuiles :
+
+| Lieu | Résolution | Prise de vue | Capteur |
+|---|---|---|---|
+| Djibouti-ville, Balbala | 0,46 m | 05/02/2024 | GeoEye-1 |
+| Arta | 0,31 m | 26/09/2023 | WorldView-3 |
+| Tadjourah | 0,46 m | 20/05/2022 | GeoEye-1 |
+| Obock | 0,31 m | 13/08/2023 | WorldView-3 |
+| Ali Sabieh | 0,50 m | 24/06/2023 | WorldView-2 |
+| Dikhil | 0,31 m | 09/10/2023 | WorldView-3 |
+| Lac Assal | 0,34 m | 29/09/2024 | Legion-02 |
+
+Ces images sont publiées jusqu'au **zoom 19** : couche « World Imagery » aux zooms 12 à 17, « High Resolution 60cm » au zoom 18, « High Resolution 30cm » au zoom 19. La source est donc déclarée jusqu'au zoom 19 dans `config/mapSources.ts`. Une limite plus basse obligerait MapLibre à agrandir des tuiles moins détaillées, ce qui rend l'image floue (erreur corrigée le 01/12/2026 : la limite était d'abord fixée au zoom 17).
+
+**Quotas et coûts** ([tarifs ArcGIS Location Platform](https://location.arcgis.com/pricing/)) :
+- Les requêtes vers `ibasemaps-api.arcgis.com` sont comptées comme « Basemap tiles » : **2 millions gratuites par mois**, puis 0,15 $ les 1 000 tuiles, uniquement si la facturation à l'usage est activée.
+- Un compte gratuit a la **facturation à l'usage désactivée** : au-delà du quota, le service est **coupé jusqu'au mois suivant, pas facturé**. Une facturation n'est possible qu'après l'ajout volontaire d'un moyen de paiement.
+- Esri ne propose aucun plafond de dépenses : surveiller la page *Usage* du tableau de bord.
+- Ordre de grandeur : un écran de bureau charge environ 20 à 35 tuiles par vue, soit plusieurs dizaines de milliers de vues par mois dans le quota gratuit.
+
+**Sécurité de la clé** :
+- La clé est envoyée avec chaque requête de tuile : elle est publique par nature. Il n'existe pas de solution « secrète » côté navigateur, et faire passer les tuiles par un serveur intermédiaire relèverait de la redistribution.
+- Dans le tableau de bord ArcGIS : limiter la clé au **seul privilège Basemaps**, définir les **référents autorisés** (`http://localhost:3000`, puis le domaine de production) et une **date d'expiration**.
+- La clé se place dans `frontend/.env.local`, ignoré par Git. Elle ne doit jamais apparaître dans `.env.example` ni dans un commit.
+- Constat du 01/12/2026 : le service renvoie actuellement des tuiles même avec un jeton invalide, alors que sans jeton il répond « Token Required ». Ce comportement ne vaut pas autorisation, les conditions d'Esri exigent une clé valide. Pour vérifier que la vraie clé est prise en compte, consulter le **compteur d'utilisation** du tableau de bord.
+
+**Retour à Sentinel-2** : le menu « Style de carte » permet de basculer entre Esri et Sentinel-2 à tout moment. `NEXT_PUBLIC_SATELLITE_PROVIDER=sentinel2` fait de Sentinel-2 la source par défaut. Sans clé, Sentinel-2 est utilisé automatiquement.
 
 ## Bâtiments 3D : couverture réelle
 

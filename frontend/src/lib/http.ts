@@ -20,6 +20,9 @@ export function toError(error: unknown): Error {
 }
 
 async function errorFromResponse(response: Response): Promise<HttpError> {
+  if (response.status === 429) {
+    return new HttpError(429, "Trop de requêtes en peu de temps : patientez une minute puis réessayez.");
+  }
   const fallback = `${response.status} ${response.statusText}`.trim();
   try {
     const body = (await response.json()) as { message?: unknown; errors?: unknown };

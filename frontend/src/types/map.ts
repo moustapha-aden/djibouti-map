@@ -1,8 +1,8 @@
 export type MapLoadState =
   | { status: "loading" }
   | { status: "ready" }
-  /** The map works but some resources failed (e.g. tiles of a source while offline). */
-  | { status: "degraded"; message: string }
+  /** The map works but some sources failed (e.g. tiles while offline); every failing source is listed. */
+  | { status: "degraded"; sources: string[] }
   /** The base map could not be initialized at all. */
   | { status: "error"; message: string };
 
@@ -17,9 +17,13 @@ import type { GeoLevel } from "./geography";
 
 export type BasemapId = "standard" | "satellite" | "hybrid";
 
+/** Imagery used by the satellite and hybrid base maps. */
+export type SatelliteProviderId = "esri" | "sentinel2";
+
 /** User-controlled display options, turned into a MapLibre style by composeMapStyle. */
 export interface MapDisplaySettings {
   basemap: BasemapId;
+  satelliteProvider: SatelliteProviderId;
   /** 3D terrain (DEM) and hillshade. */
   terrain: boolean;
   terrainExaggeration: number;

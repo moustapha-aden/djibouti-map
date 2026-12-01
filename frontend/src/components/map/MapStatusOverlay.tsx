@@ -55,7 +55,7 @@ export function MapStatusOverlay({ loadState, onRetry, onDismissWarning }: MapSt
           className="absolute bottom-10 left-1/2 z-10 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-2 rounded-lg border border-warning/30 bg-surface/95 py-1 pl-3 pr-1 text-xs shadow-lg backdrop-blur"
         >
           <CircleAlert className="size-4 shrink-0 text-warning" aria-hidden />
-          <span className="flex-1">{loadState.message}</span>
+          <span className="flex-1">{loadState.sources.join(", ")} : certaines tuiles n&apos;ont pas pu être chargées.</span>
           <IconButton label="Masquer l'avertissement" icon={X} onClick={onDismissWarning} />
         </div>
       );

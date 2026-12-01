@@ -21,6 +21,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Destructive Commands
+    |--------------------------------------------------------------------------
+    |
+    | migrate:fresh / refresh / reset / rollback and db:wipe are refused on any
+    | database not named *_test or *_e2e (see App\Support\DatabaseSafety).
+    | Set to true only temporarily and deliberately.
+    |
+    */
+
+    'allow_destructive_commands' => (bool) env('DB_ALLOW_DESTRUCTIVE_COMMANDS', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Database Connections
     |--------------------------------------------------------------------------
     |

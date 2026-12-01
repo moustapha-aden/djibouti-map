@@ -35,7 +35,7 @@ export function composeMapStyle(
   settings: MapDisplaySettings,
   geography: GeographyOverlay,
 ): StyleSpecification {
-  const basemap = buildBasemapLayers(vectorStyle, settings.basemap);
+  const basemap = buildBasemapLayers(vectorStyle, settings.basemap, settings.satelliteProvider);
   const onImagery = settings.basemap !== "standard";
 
   // Imagery already contains natural shading: hillshade only on the standard map.

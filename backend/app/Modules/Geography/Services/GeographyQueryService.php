@@ -4,6 +4,7 @@ namespace App\Modules\Geography\Services;
 
 use App\Modules\Geography\Enums\DataStatus;
 use App\Modules\Geography\Enums\GeoLevel;
+use App\Modules\Geography\Support\LikePattern;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,8 +26,10 @@ final class GeographyQueryService
             $query = DB::table($table)
                 ->select(["{$table}.id", "{$table}.name", "{$table}.code"])
                 ->selectRaw("({$table}.geometry IS NOT NULL) AS has_geometry")
-                ->where(fn ($query) => $query->whereLike("{$table}.name", "%{$term}%")->orWhereLike("{$table}.code", "%{$term}%"))
-                ->orderByRaw("CASE WHEN {$table}.name ILIKE ? THEN 0 ELSE 1 END", ["{$term}%"])
+                ->where(fn ($query) => $query
+                    ->whereLike("{$table}.name", LikePattern::contains($term))
+                    ->orWhereLike("{$table}.code", LikePattern::contains($term)))
+                ->orderByRaw("CASE WHEN {$table}.name ILIKE ? THEN 0 ELSE 1 END", [LikePattern::startsWith($term)])
                 ->orderBy("{$table}.name")
                 ->limit($limitPerLevel);
 

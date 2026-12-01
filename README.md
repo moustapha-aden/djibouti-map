@@ -40,6 +40,16 @@ php artisan migrate         # active aussi l'extension PostGIS
 php artisan serve           # http://localhost:8000
 ```
 
+Les limites administratives s'importent depuis un fichier GeoJSON vérifié (FeatureCollection en WGS 84) :
+
+```bash
+php artisan geography:import region chemin/regions.geojson --source="Organisme, jeu de données, date" \
+  --name-property=name --code-property=code
+php artisan geography:import district chemin/districts.geojson --source="…" --parent-code-property=region_code
+```
+
+L'import est tout-ou-rien, applique le statut « importée » et ne remplace jamais une donnée officielle. Il est aussi disponible depuis l'interface (bouton « Importer »).
+
 Pour vérifier l'installation, appeler `GET http://localhost:8000/api/v1/status`. La réponse indique l'état de l'API, de la base de données et de PostGIS.
 
 ### 3. Frontend (Next.js)
@@ -51,13 +61,20 @@ cp .env.example .env.local  # NEXT_PUBLIC_API_URL, NEXT_PUBLIC_MAP_STYLE_URL
 pnpm dev                    # http://localhost:3000
 ```
 
-Le fond de carte par défaut est [OpenFreeMap](https://openfreemap.org) (style *Liberty*, données © OpenStreetMap), sans clé d'API. Il est configurable via `NEXT_PUBLIC_MAP_STYLE_URL`. L'imagerie satellite utilise Sentinel-2 cloudless (EOX, CC BY 4.0, 10 m), ou Esri World Imagery en haute résolution si `NEXT_PUBLIC_ARCGIS_API_KEY` est renseignée. Le détail des sources et de leur couverture est dans [documentation/sources-cartographiques.md](documentation/sources-cartographiques.md). Les scripts `dev` et `build` copient automatiquement le worker de MapLibre dans `public/vendor/` (voir `frontend/scripts/copy-maplibre-worker.mjs`).
+Le fond de carte par défaut est [OpenFreeMap](https://openfreemap.org) (style *Liberty*, données © OpenStreetMap), sans clé d'API. Il est configurable via `NEXT_PUBLIC_MAP_STYLE_URL`. L'imagerie satellite utilise Esri World Imagery (0,3–0,5 m sur Djibouti) si `NEXT_PUBLIC_ARCGIS_API_KEY` est renseignée dans `frontend/.env.local` (compte gratuit ArcGIS Location Platform : 2 millions de tuiles par mois, sans facturation tant qu'aucun moyen de paiement n'est ajouté). Sinon, elle utilise Sentinel-2 cloudless (EOX, CC BY 4.0, 10 m). Les deux sources restent sélectionnables dans le menu « Style de carte ». Le détail des sources et de leur couverture est dans [documentation/sources-cartographiques.md](documentation/sources-cartographiques.md). Les scripts `dev` et `build` copient automatiquement le worker de MapLibre dans `public/vendor/` (voir `frontend/scripts/copy-maplibre-worker.mjs`).
+
+## Sécurité des données
+
+- **Tests isolés** : PHPUnit utilise exclusivement `djibouti_map_test`. Un garde-fou (`tests/TestCase.php`) arrête la suite avant toute écriture si la base courante ne se termine pas par `_test`, par exemple si la configuration est mise en cache. En cas de doute, lancer `php artisan config:clear`.
+- **Commandes destructrices** : `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `migrate:rollback` et `db:wipe` sont **refusées** sur toute base qui ne se termine pas par `_test` ou `_e2e`. Pour les autoriser ponctuellement et volontairement : `DB_ALLOW_DESTRUCTIVE_COMMANDS=true`.
+- **Limitation de débit** de l'API, par adresse IP : 300 requêtes par minute, 30 écritures par minute, 5 imports par minute. L'authentification et les rôles (phase 6) sont **obligatoires avant toute mise en ligne**.
+- **Production** : `APP_DEBUG=false`, et un utilisateur PostgreSQL dédié plutôt que `postgres`.
 
 ## Tests et qualité
 
 | Application | Commande |
 |---|---|
-| Backend | `php artisan test` · `vendor/bin/pint` |
+| Backend | `php artisan test` (base PostGIS dédiée `djibouti_map_test`, à créer avec l'extension `postgis`) · `vendor/bin/pint` |
 | Frontend | `pnpm lint` · `npx tsc --noEmit` · `pnpm build` |
 
 ## Données géographiques
@@ -69,7 +86,7 @@ Le fond de carte par défaut est [OpenFreeMap](https://openfreemap.org) (style *
 1. ✅ Architecture et interface principale
 2. ✅ Cartographie 2D : MapLibre, fond de carte, navigation, vue inclinée 2.5D
 3. ✅ Cartographie 3D : styles standard / satellite / hybride, relief, bâtiments 3D, transition 2D ⇄ 3D
-4. Géographie de Djibouti : régions, districts, quartiers (données vérifiées)
+4. ✅ Géographie administrative : CRUD des régions, districts et quartiers (PostGIS), import GeoJSON, recherche, affichage et sélection sur la carte. La base démarre vide : aucune limite n'est inventée.
 5. Infrastructures urbaines : routes, bâtiments, équipements
 6. Administration : utilisateurs, données, couches
 7. Finalisation : optimisation, sécurité, tests, déploiement

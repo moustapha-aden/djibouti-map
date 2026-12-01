@@ -53,6 +53,11 @@ class AdministrativeAreaResource extends JsonResource
                     ? null
                     : [$area->bbox_west, $area->bbox_south, $area->bbox_east, $area->bbox_north],
             ),
+            // Share (0–1) of the area lying inside its parent; null without both geometries.
+            'parent_coverage' => $this->when(
+                array_key_exists('parent_coverage', $attributes),
+                fn (): ?float => $area->parent_coverage === null ? null : round($area->parent_coverage, 4),
+            ),
             'geometry' => $this->when(
                 array_key_exists('geometry_geojson', $attributes),
                 fn (): ?array => $area->geometry_geojson === null

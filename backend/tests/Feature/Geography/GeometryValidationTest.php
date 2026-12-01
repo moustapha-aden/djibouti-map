@@ -57,7 +57,7 @@ class GeometryValidationTest extends TestCase
     {
         $this->createRegion(['type' => 'Polygon'])->assertJsonValidationErrors(['geometry']);
         $this->createRegion(['type' => 'Polygon', 'coordinates' => [[[43.1, 11.5], [43.2]]]])
-            ->assertJsonValidationErrors(['geometry' => 'GeoJSON illisible']);
+            ->assertJsonValidationErrors(['geometry' => 'Coordonnées mal formées']);
         $this->createRegion('not-an-object')->assertJsonValidationErrors(['geometry']);
     }
 

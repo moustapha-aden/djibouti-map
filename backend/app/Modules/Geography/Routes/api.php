@@ -6,5 +6,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('geography')->name('geography.')->group(function (): void {
     Route::get('search', [GeographyController::class, 'search'])->name('search');
     Route::get('summary', [GeographyController::class, 'summary'])->name('summary');
-    Route::post('{level}/import', [GeographyController::class, 'import'])->name('import');
+    Route::post('{level}/import', [GeographyController::class, 'import'])
+        ->middleware('throttle:geography-imports')
+        ->name('import');
 });
