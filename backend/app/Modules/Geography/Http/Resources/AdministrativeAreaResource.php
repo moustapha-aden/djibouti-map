@@ -53,6 +53,11 @@ class AdministrativeAreaResource extends JsonResource
                     ? null
                     : [$area->bbox_west, $area->bbox_south, $area->bbox_east, $area->bbox_north],
             ),
+            // Known position [longitude, latitude] (e.g. OSM place), independent of the boundary.
+            'label_point' => $this->when(
+                array_key_exists('label_lon', $attributes),
+                fn (): ?array => $area->label_lon === null ? null : [$area->label_lon, $area->label_lat],
+            ),
             // Share (0–1) of the area lying inside its parent; null without both geometries.
             'parent_coverage' => $this->when(
                 array_key_exists('parent_coverage', $attributes),

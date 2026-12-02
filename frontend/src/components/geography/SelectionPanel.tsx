@@ -76,7 +76,7 @@ function AreaDetailsView({ area }: { area: AreaDetails }) {
         </div>
       </div>
 
-      {!area.has_geometry && <MissingGeometryNotice name={area.name} />}
+      {!area.has_geometry && <MissingGeometryNotice name={area.name} located={Boolean(area.label_point)} />}
       <ParentCoverageNotice area={area} />
 
       <dl className="divide-y divide-border text-xs">
@@ -92,6 +92,13 @@ function AreaDetailsView({ area }: { area: AreaDetails }) {
             </span>
           </Detail>
         )}
+        {!area.bbox && area.label_point && (
+          <Detail label="Position">
+            <span className="font-mono text-[11px]">
+              {area.label_point[1].toFixed(5)}, {area.label_point[0].toFixed(5)}
+            </span>
+          </Detail>
+        )}
         {childConfig && <Detail label={childConfig.plural}>{area.children_count ?? 0}</Detail>}
         <Detail label="Mis à jour">{new Date(area.updated_at).toLocaleString("fr-FR")}</Detail>
       </dl>
@@ -99,7 +106,7 @@ function AreaDetailsView({ area }: { area: AreaDetails }) {
       {area.description && <p className="whitespace-pre-line text-xs leading-relaxed text-muted">{area.description}</p>}
 
       <div className="flex flex-wrap gap-2">
-        {area.has_geometry && (
+        {(area.has_geometry || area.label_point) && (
           <Button icon={Crosshair} onClick={() => select({ level: area.level, id: area.id }, { fit: true })}>
             Centrer
           </Button>

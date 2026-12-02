@@ -29,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
      *
      * @var list<string>
      */
-    private const JOURNALED_COMMANDS = ['infrastructure:import-osm', 'geography:import'];
+    private const JOURNALED_COMMANDS = ['infrastructure:import-osm', 'geography:import', 'geography:import-osm-places', 'addressing:import-osm-streets'];
 
     /**
      * Register any application services.

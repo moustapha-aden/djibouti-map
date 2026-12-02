@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { GEO_LEVELS_BY_PRECISION } from "@/config/geography";
 import { useGeography } from "@/hooks/useGeography";
 import { useMap } from "@/hooks/useMap";
-import { geographyFillLayerId } from "@/lib/map/geographyLayers";
+import { geographyFillLayerId, geographyPointLayerId } from "@/lib/map/geographyLayers";
 import { FACILITY_POINT_LAYER_ID } from "@/lib/map/infrastructureLayers";
 import type { GeoLevel } from "@/types/geography";
 
@@ -39,7 +39,8 @@ export function GeographyMapBridge() {
     if (!map) return;
 
     const existing = (layerIds: string[]) => layerIds.filter((layerId) => map.getLayer(layerId));
-    const areaLayers = () => existing(GEO_LEVELS_BY_PRECISION.map(geographyFillLayerId));
+    const areaLayers = () =>
+      existing(GEO_LEVELS_BY_PRECISION.flatMap((level) => [geographyPointLayerId(level), geographyFillLayerId(level)]));
 
     const handleClick = (event: MapMouseEvent) => {
       // Drawing a boundary: clicks place vertices, they never select an area.
@@ -66,7 +67,15 @@ export function GeographyMapBridge() {
 
       const layers = areaLayers();
       if (layers.length === 0) return;
-      const features = map.queryRenderedFeatures(event.point, { layers });
+      // Same tolerance as facilities: position dots of neighbourhoods are small targets.
+      const { x, y } = event.point;
+      const features = map.queryRenderedFeatures(
+        [
+          [x - 6, y - 6],
+          [x + 6, y + 6],
+        ],
+        { layers },
+      );
       for (const level of GEO_LEVELS_BY_PRECISION) {
         const feature = features.find((candidate) => candidate.properties.level === level);
         const id = Number(feature?.properties.id);
@@ -111,7 +120,13 @@ export function GeographyMapBridge() {
     if (!area || area.level !== selection?.level || area.id !== selection.id) return;
 
     const bbox = area.bbox;
-    if (!bbox) return;
+    if (!bbox) {
+      // No boundary yet: centre on the known position (OpenStreetMap place), if any.
+      if (!area.label_point) return;
+      fittedRequest.current = fitRequest;
+      map.easeTo({ center: area.label_point, zoom: Math.max(map.getZoom(), FIT_MAX_ZOOM) });
+      return;
+    }
 
     fittedRequest.current = fitRequest;
     const [west, south, east, north] = bbox;

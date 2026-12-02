@@ -41,6 +41,8 @@ export interface AreaDetails extends AdministrativeArea {
   area_km2: number | null;
   /** [west, south, east, north] in WGS 84. */
   bbox: [number, number, number, number] | null;
+  /** Known position [longitude, latitude] (e.g. OpenStreetMap place), even without boundary. */
+  label_point?: [number, number] | null;
   geometry: MultiPolygonGeometry | null;
   /**
    * Districts and neighborhoods only: share (0–1) of the area lying inside its parent.

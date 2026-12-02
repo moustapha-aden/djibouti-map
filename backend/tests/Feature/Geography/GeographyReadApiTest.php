@@ -35,6 +35,7 @@ class GeographyReadApiTest extends TestCase
                 'code' => $region->code,
                 'data_status' => 'pending',
                 'parent_id' => null,
+                'position_only' => false,
             ]);
 
         $ring = $response->json('features.0.geometry.coordinates.0.0');

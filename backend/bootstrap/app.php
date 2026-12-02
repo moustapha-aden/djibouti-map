@@ -1,6 +1,8 @@
 <?php
 
+use App\Modules\Addressing\Console\ImportOsmStreetsCommand;
 use App\Modules\Geography\Console\ImportGeoJsonCommand;
+use App\Modules\Neighborhoods\Console\ImportOsmPlacesCommand;
 use App\Modules\UrbanInfrastructure\Console\ImportOsmFacilitiesCommand;
 use App\Modules\Users\Console\CreateAdminCommand;
 use App\Modules\Users\Console\ResetPasswordCommand;
@@ -25,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ImportOsmFacilitiesCommand::class,
         CreateAdminCommand::class,
         ResetPasswordCommand::class,
+        ImportOsmStreetsCommand::class,
+        ImportOsmPlacesCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         // Rate limiting on every API route (limiters defined in AppServiceProvider).

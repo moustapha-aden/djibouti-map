@@ -18,6 +18,8 @@ const PREFIX = "dm-geo-";
 
 export const geographySourceId = (level: GeoLevel) => `${PREFIX}${level}`;
 export const geographyFillLayerId = (level: GeoLevel) => `${PREFIX}${level}-fill`;
+/** Areas known only by their position (no boundary yet): a dot with the name. */
+export const geographyPointLayerId = (level: GeoLevel) => `${PREFIX}${level}-point`;
 export const isGeographySource = (sourceId: string) => sourceId.startsWith(PREFIX);
 
 const LINE_STYLE: Record<GeoLevel, { width: number; dash?: number[] }> = {
@@ -69,6 +71,35 @@ export function geographyLayers(overlay: GeographyOverlay): LayerSpecification[]
           "line-width": line.width,
           ...(line.dash ? { "line-dasharray": line.dash } : {}),
         },
+      },
+      {
+        id: geographyPointLayerId(level),
+        type: "circle",
+        source,
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: {
+          "circle-radius": ["case", ["==", ["get", "id"], selectedId], 8, 5],
+          "circle-color": color,
+          "circle-opacity": 0.85,
+          "circle-stroke-color": "#ffffff",
+          "circle-stroke-width": ["case", ["==", ["get", "id"], selectedId], 3, 1.5],
+        },
+      },
+      {
+        id: `${PREFIX}${level}-point-label`,
+        type: "symbol",
+        source,
+        minzoom: 13,
+        filter: ["==", ["geometry-type"], "Point"],
+        layout: {
+          "text-field": ["get", "name"],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": 11,
+          "text-offset": [0, 1.1],
+          "text-anchor": "top",
+          "text-optional": true,
+        },
+        paint: { "text-color": color, "text-halo-color": "#ffffff", "text-halo-width": 1.4 },
       },
       {
         id: `${PREFIX}${level}-selected`,
