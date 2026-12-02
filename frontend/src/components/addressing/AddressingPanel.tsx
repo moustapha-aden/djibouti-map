@@ -1,33 +1,24 @@
-import { Check, Crosshair, Plus, Smartphone, Trash2, X } from "lucide-react";
+import { Check, Crosshair, Smartphone, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { FormField, INPUT_CLASS } from "@/components/ui/FormField";
+import { INPUT_CLASS } from "@/components/ui/FormField";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAsync } from "@/hooks/useAsync";
 import { useAuth } from "@/hooks/useAuth";
 import { useGeography } from "@/hooks/useGeography";
 import { useMap } from "@/hooks/useMap";
-import { extractStreetGeometry } from "@/lib/geojson";
 import { HttpError, toError } from "@/lib/http";
 import { cn } from "@/lib/cn";
-import {
-  addressPhotoUrl,
-  createStreet,
-  deleteStreet,
-  listAddresses,
-  listStreets,
-  rejectAddress,
-  validateAddress,
-} from "@/services/addressingService";
-import type { Address, AddressStatus, StreetGeometry, StreetStatus } from "@/types/addressing";
+import { addressPhotoUrl, listAddresses, rejectAddress, validateAddress } from "@/services/addressingService";
+import type { Address, AddressStatus } from "@/types/addressing";
 import type { StatusTone } from "@/types/ui";
 
-type Tab = "queue" | "mine" | "streets";
+import { FieldSurveyPanel } from "./FieldSurveyPanel";
+import { StreetManager } from "./StreetManager";
 
-/** Stable loader for useAsync (module level). */
-const loadAllStreets = (signal: AbortSignal) => listStreets({}, signal);
+type Tab = "survey" | "queue" | "mine" | "streets";
 
 const STATUS_TONE: Record<AddressStatus, StatusTone> = { proposed: "warning", validated: "success", rejected: "danger" };
 
@@ -151,147 +142,6 @@ function AddressList({ status, mine, review }: { status?: AddressStatus; mine?: 
   );
 }
 
-function StreetManager() {
-  const { can } = useAuth();
-  const { notifyDataChanged } = useGeography();
-  const canManage = can("manage_geography");
-  const canCertify = can("certify_data");
-  const { state, reload } = useAsync(loadAllStreets);
-  const [creating, setCreating] = useState(false);
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("");
-  const [status, setStatus] = useState<StreetStatus>("proposed");
-  const [source, setSource] = useState("");
-  const [geometry, setGeometry] = useState<StreetGeometry | null>(null);
-  const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const [message, setMessage] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const readFile = async (file: File | undefined) => {
-    setErrors({});
-    setGeometry(null);
-    if (!file) return;
-    try {
-      const extracted = extractStreetGeometry(JSON.parse(await file.text()));
-      if (extracted.ok) setGeometry(extracted.geometry);
-      else setErrors({ geometry: [extracted.error] });
-    } catch {
-      setErrors({ geometry: ["Le fichier n'est pas un JSON valide."] });
-    }
-  };
-
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    setSaving(true);
-    setErrors({});
-    setMessage(null);
-    try {
-      await createStreet({ name, code, status, source: source || null, ...(geometry ? { geometry } : {}) });
-      setCreating(false);
-      setName("");
-      setCode("");
-      setSource("");
-      setGeometry(null);
-      reload();
-      notifyDataChanged();
-    } catch (failure) {
-      if (failure instanceof HttpError && Object.keys(failure.fieldErrors).length > 0) setErrors(failure.fieldErrors);
-      else setMessage(toError(failure).message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const remove = async (id: number) => {
-    setMessage(null);
-    try {
-      await deleteStreet(id);
-      reload();
-      notifyDataChanged();
-    } catch (failure) {
-      setMessage(toError(failure).message);
-    }
-  };
-
-  return (
-    <div className="space-y-3">
-      {canManage && !creating && (
-        <Button variant="primary" icon={Plus} onClick={() => setCreating(true)} className="w-full">
-          Ajouter une rue
-        </Button>
-      )}
-      {creating && (
-        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-3 rounded-lg border border-border p-3" noValidate aria-label="Nouvelle rue">
-          <FormField label="Nom de la rue" required errors={errors.name}>
-            {(control) => <input {...control} value={name} onChange={(event) => setName(event.target.value)} className={INPUT_CLASS} />}
-          </FormField>
-          <FormField label="Code" required errors={errors.code} hint="Lettres, chiffres, tirets (ex. BAL-R12).">
-            {(control) => <input {...control} value={code} onChange={(event) => setCode(event.target.value)} className={INPUT_CLASS} />}
-          </FormField>
-          <FormField label="Statut du nom" errors={errors.status}>
-            {(control) => (
-              <select {...control} value={status} onChange={(event) => setStatus(event.target.value as StreetStatus)} className={INPUT_CLASS}>
-                <option value="proposed">Proposée</option>
-                {canCertify && <option value="validated">Validée par la commune</option>}
-              </select>
-            )}
-          </FormField>
-          <FormField label="Source / décision communale" required={status === "validated"} errors={errors.source}>
-            {(control) => <input {...control} value={source} onChange={(event) => setSource(event.target.value)} className={INPUT_CLASS} />}
-          </FormField>
-          <FormField label="Tracé (fichier GeoJSON, facultatif)" errors={errors.geometry} hint={geometry ? `Tracé chargé : ${geometry.type}.` : "LineString ou MultiLineString en WGS 84. Aucun tracé n'est dessiné à la main."}>
-            {(control) => <input {...control} type="file" accept=".geojson,.json,application/geo+json,application/json" onChange={(event) => void readFile(event.target.files?.[0])} className="text-xs" />}
-          </FormField>
-          <div className="flex justify-end gap-2">
-            <Button onClick={() => setCreating(false)} disabled={saving}>
-              Annuler
-            </Button>
-            <Button type="submit" variant="primary" disabled={saving}>
-              {saving ? "Enregistrement…" : "Enregistrer la rue"}
-            </Button>
-          </div>
-        </form>
-      )}
-      {message && (
-        <p role="alert" className="text-xs text-danger">
-          {message}
-        </p>
-      )}
-      {state.status === "loading" && <p className="text-xs text-muted">Chargement…</p>}
-      {state.status === "error" && (
-        <p role="alert" className="text-xs text-danger">
-          {state.error.message}
-        </p>
-      )}
-      {state.status === "success" &&
-        (state.data.length === 0 ? (
-          <p className="text-xs text-muted">Aucune rue enregistrée. Les noms de rue sont décidés par la commune.</p>
-        ) : (
-          <ul className="divide-y divide-border" aria-label="Rues">
-            {state.data.map((street) => (
-              <li key={street.id} className="flex items-start justify-between gap-2 py-2 text-xs">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">{street.name}</p>
-                  <p className="text-muted">
-                    {street.code} · {street.addresses_count} adresse(s){street.has_geometry ? " · tracé" : " · sans tracé"}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <StatusBadge tone={street.status === "validated" ? "success" : "warning"}>{street.status_label}</StatusBadge>
-                  {canManage && street.addresses_count === 0 && (street.status !== "validated" || canCertify) && (
-                    <button type="button" aria-label={`Supprimer la rue ${street.name}`} onClick={() => void remove(street.id)} className="rounded p-1 text-muted hover:text-danger">
-                      <Trash2 className="size-4" aria-hidden />
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        ))}
-    </div>
-  );
-}
-
 /**
  * Staff addressing workspace: validation queue (managers), own surveys (agents), streets.
  * Every action is checked again by the API and recorded in the activity journal.
@@ -300,19 +150,17 @@ export function AddressingPanel() {
   const { can } = useAuth();
   const canReview = can("validate_addresses");
   const tabs: { id: Tab; label: string }[] = [
+    { id: "survey", label: "Relever" },
     ...(canReview ? [{ id: "queue" as const, label: "À valider" }] : []),
     { id: "mine", label: "Mes relevés" },
     { id: "streets", label: "Rues" },
   ];
-  const [tab, setTab] = useState<Tab>(tabs[0].id);
+  // Field agents start on the survey, managers on the validation queue.
+  const [tab, setTab] = useState<Tab>(canReview ? "queue" : "survey");
 
   return (
     <div className="space-y-3">
-      <Link href="/terrain" className="flex items-center justify-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-hover">
-        <Smartphone className="size-4" aria-hidden />
-        Ouvrir la saisie terrain (mobile)
-      </Link>
-      <div role="tablist" aria-label="Adressage" className="grid grid-cols-3 gap-1">
+      <div role="tablist" aria-label="Adressage" className={cn("grid gap-1", tabs.length === 4 ? "grid-cols-4" : "grid-cols-3")}>
         {tabs.map(({ id, label }) => (
           <button
             key={id}
@@ -320,12 +168,21 @@ export function AddressingPanel() {
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={cn("rounded-md px-2 py-1.5 text-xs font-medium", tab === id ? "bg-accent/15 text-accent" : "text-muted hover:bg-surface-hover")}
+            className={cn("rounded-md px-1 py-2 text-xs font-medium md:py-1.5", tab === id ? "bg-accent/15 text-accent" : "text-muted hover:bg-surface-hover")}
           >
             {label}
           </button>
         ))}
       </div>
+      {tab === "survey" && (
+        <>
+          <FieldSurveyPanel />
+          <Link href="/terrain" className="flex items-center justify-center gap-2 text-xs text-muted hover:text-accent">
+            <Smartphone className="size-3.5" aria-hidden />
+            Sans réseau ? Ouvrir la saisie hors connexion
+          </Link>
+        </>
+      )}
       {tab === "queue" && <AddressList status="proposed" review />}
       {tab === "mine" && <AddressList mine review={false} />}
       {tab === "streets" && <StreetManager />}

@@ -1,8 +1,9 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { AuthContext, type AuthContextValue } from "@/hooks/useAuth";
+import { AuthContext, LOGIN_PATH, type AuthContextValue } from "@/hooks/useAuth";
 import { HttpError, isAbortError, SESSION_LOST_EVENT } from "@/lib/http";
 import { OFFLINE_PROFILE_KEY, writeCache } from "@/lib/offline/surveyStore";
 import * as authService from "@/services/authService";
@@ -17,6 +18,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthContextValue["status"]>("loading");
   const [user, setUserState] = useState<AuthUser | null>(null);
   const [apiReachable, setApiReachable] = useState(true);
+  const pathname = usePathname();
+  const router = useRouter();
 
   const refresh = useCallback(async () => {
     try {
@@ -58,6 +61,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [refresh]);
 
+  // First login: until the account has chosen its own password, every page leads to that step.
+  useEffect(() => {
+    if (status === "ready" && user?.must_change_password && pathname !== LOGIN_PATH) {
+      router.replace(`${LOGIN_PATH}?next=${encodeURIComponent(pathname)}`);
+    }
+  }, [status, user, pathname, router]);
+
   const login = useCallback(async (input: LoginInput) => {
     const current = await authService.login(input);
     setUserState(current);
@@ -71,8 +81,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUserState(null);
       // Shared phones: forget the offline field profile on logout.
       await writeCache(OFFLINE_PROFILE_KEY, null).catch(() => undefined);
+      router.replace(LOGIN_PATH);
     }
-  }, []);
+  }, [router]);
 
   const value = useMemo<AuthContextValue>(() => {
     const can = (permission: keyof UserPermissions) => Boolean(user?.is_active && user.permissions[permission]);

@@ -17,6 +17,8 @@ export interface AuthUser {
   role: UserRole;
   role_label: string;
   is_active: boolean;
+  /** First login: the password given by the administrator must be replaced. */
+  must_change_password: boolean;
   permissions: UserPermissions;
   last_login_at: string | null;
   created_at: string | null;

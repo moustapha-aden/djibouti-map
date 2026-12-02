@@ -54,6 +54,12 @@ class UserFactory extends Factory
         return $this->afterMaking(fn (User $user) => $user->is_active = false);
     }
 
+    /** Account created by an administrator, not yet logged in with its own password. */
+    public function mustChangePassword(): static
+    {
+        return $this->afterMaking(fn (User $user) => $user->must_change_password = true);
+    }
+
     /** `role` is not mass assignable: set after making. */
     private function withRole(UserRole $role): static
     {

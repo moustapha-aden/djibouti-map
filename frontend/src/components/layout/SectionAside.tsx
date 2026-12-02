@@ -5,15 +5,32 @@ import { cn } from "@/lib/cn";
 
 import { PANEL_CLASSES } from "./panelClasses";
 
+interface SectionAsideProps {
+  children: ReactNode;
+  /** Mobile: bottom sheet leaving the map visible (field survey), instead of a full-screen panel. */
+  sheet?: boolean;
+  className?: string;
+}
+
 /**
- * Left section panel. On mobile it covers the map, so it steps aside while a
- * form waits for a location to be picked on the map.
+ * Left section panel. On mobile it covers the map, except for map work (field survey, drawing):
+ * it then becomes a bottom sheet, and it steps aside while a location is picked on the map.
  */
-export function SectionAside({ children }: { children: ReactNode }) {
-  const { isPickingLocation } = useGeography();
+export function SectionAside({ children, sheet = false, className }: SectionAsideProps) {
+  const { isPickingLocation, isDrawing } = useGeography();
+  const bottomSheet = sheet || isDrawing;
 
   return (
-    <aside aria-label="Panneau de section" className={cn(PANEL_CLASSES, "inset-0 md:border-r", isPickingLocation && "max-md:hidden")}>
+    <aside
+      aria-label="Panneau de section"
+      className={cn(
+        PANEL_CLASSES,
+        "md:inset-0 md:border-r",
+        bottomSheet ? "inset-x-0 bottom-0 h-[55%] rounded-t-xl border-t md:h-auto md:rounded-none md:border-t-0" : "inset-0",
+        isPickingLocation && "max-md:hidden",
+        className,
+      )}
+    >
       {children}
     </aside>
   );

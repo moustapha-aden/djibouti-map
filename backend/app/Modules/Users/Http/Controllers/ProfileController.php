@@ -38,7 +38,7 @@ class ProfileController extends Controller
         return new UserResource($user->refresh());
     }
 
-    /** New password: every other session of the account is closed. */
+    /** New password (also ends the first-login step): every other session of the account is closed. */
     public function password(UpdatePasswordRequest $request): Response
     {
         /** @var User $user */
@@ -46,6 +46,7 @@ class ProfileController extends Controller
 
         DB::transaction(function () use ($request, $user): void {
             $user->password = $request->validated('password');
+            $user->must_change_password = false;
             $user->save();
             $this->audit->record('password_changed', 'user', $user->id, $user->auditLabel());
         });

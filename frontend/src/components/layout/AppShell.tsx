@@ -11,6 +11,9 @@ import { MapStatusBar } from "@/components/map/MapStatusBar";
 import { MapToolbar } from "@/components/map/MapToolbar";
 import { MapViewport } from "@/components/map/MapViewport";
 import { useBackendStatus } from "@/hooks/useBackendStatus";
+import { PublicFilterPanel } from "@/components/public/PublicFilterPanel";
+import { PanelHeader } from "@/components/ui/PanelHeader";
+import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/cn";
 import type { SectionId } from "@/types/navigation";
 
@@ -32,12 +35,26 @@ export function AppShell() {
   const [infoPanelMode, setInfoPanelMode] = useState<InfoPanelMode>("auto");
 
   const { state: backend, reload: reloadBackend } = useBackendStatus();
+  // Visitors (no account, or session not checked yet): no navigation, only the public filters.
+  const visitor = !useAuth().user;
+  /** Visitor filters: "auto" = open on desktop, closed on mobile (resolved in CSS). */
+  const [filtersMode, setFiltersMode] = useState<InfoPanelMode>("auto");
 
   /** A selected area is shown in the information panel; on mobile the map is brought back to the front. */
   const handleAreaSelected = useCallback(() => {
     setInfoPanelMode("open");
-    if (!window.matchMedia(DESKTOP_QUERY).matches) setActiveSection("explore");
+    if (!window.matchMedia(DESKTOP_QUERY).matches) {
+      setActiveSection("explore");
+      setFiltersMode("closed");
+    }
   }, []);
+
+  const toggleFilters = () => {
+    setFiltersMode((mode) => {
+      const visible = mode === "open" || (mode === "auto" && window.matchMedia(DESKTOP_QUERY).matches);
+      return visible ? "closed" : "open";
+    });
+  };
 
   const handleNavigate = useCallback((section: SectionId) => {
     setActiveSection(section);
@@ -78,14 +95,16 @@ export function AppShell() {
             />
           )}
 
-          <Sidebar
-            activeSection={activeSection}
-            collapsed={sidebarCollapsed}
-            mobileOpen={mobileNavOpen}
-            onSelect={selectSection}
-            onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
-            onCloseMobile={() => setMobileNavOpen(false)}
-          />
+          {!visitor && (
+            <Sidebar
+              activeSection={activeSection}
+              collapsed={sidebarCollapsed}
+              mobileOpen={mobileNavOpen}
+              onSelect={selectSection}
+              onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
+              onCloseMobile={() => setMobileNavOpen(false)}
+            />
+          )}
 
           <div className="flex min-w-0 flex-1 flex-col">
             <Header
@@ -94,11 +113,22 @@ export function AppShell() {
               onOpenMobileNav={() => setMobileNavOpen(true)}
               onToggleInfoPanel={toggleInfoPanel}
               onNavigate={selectSection}
+              visitor={visitor ? { filtersOpen: filtersMode !== "closed", onToggleFilters: toggleFilters } : undefined}
             />
 
             <main className="relative flex min-h-0 flex-1">
-              {activeSection !== "explore" && (
-                <SectionAside>
+              {/* Kept mounted when closed, so the chosen place and filters are not lost. */}
+              {visitor && (
+                <SectionAside sheet className={cn(filtersMode === "closed" ? "hidden" : filtersMode === "auto" && "max-md:hidden")}>
+                  <PanelHeader title="Filtres" onClose={() => setFiltersMode("closed")} />
+                  <div className="flex-1 overflow-y-auto p-4">
+                    <PublicFilterPanel />
+                  </div>
+                </SectionAside>
+              )}
+
+              {!visitor && activeSection !== "explore" && (
+                <SectionAside sheet={activeSection === "addressing"}>
                   <SectionPanel
                     section={activeSection}
                     backend={backend}

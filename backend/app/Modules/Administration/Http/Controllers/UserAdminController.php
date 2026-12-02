@@ -47,12 +47,13 @@ class UserAdminController extends Controller
         return UserResource::collection($users);
     }
 
-    /** New account with its role and an initial password chosen by the administrator. */
+    /** New account with its role and an initial password, to be replaced at the first login. */
     public function store(StoreUserRequest $request): JsonResponse
     {
         $user = DB::transaction(function () use ($request): User {
             $user = new User($request->safe()->only(['name', 'email', 'password']));
             $user->role = UserRole::from((string) $request->validated('role'));
+            $user->must_change_password = true;
             $user->save();
             $this->audit->record('user_created', 'user', $user->id, $user->auditLabel(), ['role' => $user->role->value]);
 

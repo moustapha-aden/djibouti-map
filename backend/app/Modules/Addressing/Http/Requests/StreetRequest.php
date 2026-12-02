@@ -52,7 +52,7 @@ class StreetRequest extends FormRequest
             'status' => ['sometimes', Rule::enum(StreetStatus::class)],
             // The commune's decision must be cited for a validated name.
             'source' => ['nullable', 'string', 'max:255', 'required_if:status,'.StreetStatus::Validated->value],
-            // Absent = unchanged; null = no geometry. Only from a GeoJSON file, never guessed.
+            // Absent = unchanged; null = no geometry. Drawn by hand or from a GeoJSON file, never guessed.
             'geometry' => ['nullable', 'array'],
         ];
     }

@@ -1,14 +1,16 @@
 "use client";
 
-import { Eye, EyeOff, LogIn, Mail, MapPinned, Phone } from "lucide-react";
+import { Eye, EyeOff, LogIn, Mail, Phone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { FirstPasswordStep } from "./FirstPasswordStep";
 import { FormField } from "@/components/ui/FormField";
-import { ADMIN_CONTACT, APP_NAME, DEVELOPER_NAME } from "@/config/app";
+import { AppLogo } from "@/components/ui/AppLogo";
+import { ADMIN_CONTACT, DEVELOPER_NAME } from "@/config/app";
 import { useAuth } from "@/hooks/useAuth";
 import { HttpError, toError } from "@/lib/http";
 
@@ -39,6 +41,8 @@ export function LoginForm() {
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [message, setMessage] = useState<string | null>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  /** Temporary password just typed, reused by the first-login step (memory only). */
+  const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
 
   useEffect(() => emailRef.current?.focus(), []);
 
@@ -48,7 +52,12 @@ export function LoginForm() {
     setErrors({});
     setMessage(null);
     try {
-      await login({ email, password, remember });
+      const signedIn = await login({ email, password, remember });
+      if (signedIn.must_change_password) {
+        setTemporaryPassword(password);
+        setPassword("");
+        return;
+      }
       router.replace(safeNextPath());
     } catch (error) {
       if (error instanceof HttpError && Object.keys(error.fieldErrors).length > 0) setErrors(error.fieldErrors);
@@ -68,19 +77,28 @@ export function LoginForm() {
 
       <div className="relative mx-auto flex min-h-dvh max-w-6xl flex-col px-5 py-6 sm:px-8">
         <header className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-sky-400/90 text-[#06101c] shadow-lg shadow-sky-500/30">
-            <MapPinned className="size-5" aria-hidden />
-          </span>
-          <div>
-            <p className="text-base font-semibold tracking-tight">{APP_NAME}</p>
-            <p className="text-xs text-white/60">République de Djibouti · plateforme cartographique</p>
-          </div>
+          <Link
+            href="/"
+            title="Retour à la carte"
+            className="rounded-xl bg-white/95 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition hover:bg-white focus-visible:outline-2 focus-visible:outline-sky-300"
+          >
+            <AppLogo variant="full" height={44} background="light" />
+          </Link>
         </header>
 
         <div className="flex flex-1 items-center justify-center py-10">
           <section className="mx-auto w-full max-w-md space-y-4">
             <div className="rounded-2xl border border-white/15 bg-transparent p-6 shadow-[0_20px_60px_rgba(0,0,0,0.6)] [text-shadow:0_1px_3px_rgba(0,0,0,0.7)] sm:p-8">
-              {status === "ready" && user ? (
+              {status === "ready" && user?.must_change_password ? (
+                <FirstPasswordStep
+                  temporaryPassword={temporaryPassword}
+                  fieldClass={FIELD_CLASS}
+                  onDone={() => {
+                    setTemporaryPassword(null);
+                    router.replace(safeNextPath());
+                  }}
+                />
+              ) : status === "ready" && user ? (
                 <div className="space-y-4 text-sm">
                   <h2 className="text-xl font-semibold">Bienvenue, {user.name}</h2>
                   <p className="text-white/70">Vous êtes connecté ({user.role_label}).</p>

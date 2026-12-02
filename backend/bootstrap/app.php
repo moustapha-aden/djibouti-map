@@ -4,6 +4,7 @@ use App\Modules\Geography\Console\ImportGeoJsonCommand;
 use App\Modules\UrbanInfrastructure\Console\ImportOsmFacilitiesCommand;
 use App\Modules\Users\Console\CreateAdminCommand;
 use App\Modules\Users\Console\ResetPasswordCommand;
+use App\Modules\Users\Http\Middleware\EnsurePasswordChanged;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -31,6 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Sanctum SPA authentication: session cookie + CSRF for requests coming from the
         // frontend (SANCTUM_STATEFUL_DOMAINS); other clients stay stateless.
         $middleware->statefulApi();
+        // First login: no change before the account has chosen its own password.
+        $middleware->api(append: [EnsurePasswordChanged::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

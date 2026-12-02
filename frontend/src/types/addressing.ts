@@ -37,7 +37,7 @@ export interface StreetInput {
   description?: string | null;
   status?: StreetStatus;
   source?: string | null;
-  /** Absent = unchanged, null = removed. Only from a GeoJSON file. */
+  /** Absent = unchanged, null = removed. Drawn on the map by hand or read from a GeoJSON file. */
   geometry?: StreetGeometry | null;
 }
 

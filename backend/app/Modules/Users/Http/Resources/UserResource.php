@@ -27,6 +27,7 @@ class UserResource extends JsonResource
             'role' => $this->role->value,
             'role_label' => $this->role->label(),
             'is_active' => $this->is_active,
+            'must_change_password' => (bool) $this->must_change_password,
             'permissions' => collect(Permission::cases())
                 ->mapWithKeys(fn (Permission $permission): array => [str_replace('-', '_', $permission->value) => $this->hasPermission($permission)])
                 ->all(),

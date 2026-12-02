@@ -85,7 +85,7 @@ function UserRow({ user, isSelf, onChanged }: { user: AuthUser; isSelf: boolean;
   );
 }
 
-/** New account: name, e-mail, role and an initial password the user changes in "Mon compte". */
+/** New account: name, e-mail, role and a temporary password, replaced by the user at the first login. */
 function CreateUserForm({ onCreated }: { onCreated: () => void }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -104,7 +104,7 @@ function CreateUserForm({ onCreated }: { onCreated: () => void }) {
     setMessage(null);
     try {
       const created = await createUser({ name, email, role, password, password_confirmation: confirmation });
-      setMessage({ tone: "success", text: `Compte créé pour ${created.email} (${created.role_label}). Communiquez-lui le mot de passe initial.` });
+      setMessage({ tone: "success", text: `Compte créé pour ${created.email} (${created.role_label}). Communiquez-lui le mot de passe provisoire : il devra en choisir un nouveau à sa première connexion.` });
       setName("");
       setEmail("");
       setPassword("");
@@ -146,7 +146,7 @@ function CreateUserForm({ onCreated }: { onCreated: () => void }) {
           </select>
         )}
       </FormField>
-      <FormField label="Mot de passe initial" required errors={errors.password} hint="10 caractères minimum, lettres et chiffres. L'utilisateur le change ensuite dans « Mon compte ».">
+      <FormField label="Mot de passe provisoire" required errors={errors.password} hint="10 caractères minimum, lettres et chiffres. L'utilisateur devra le remplacer à sa première connexion.">
         {(control) => (
           <input {...control} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" className={INPUT_CLASS} />
         )}

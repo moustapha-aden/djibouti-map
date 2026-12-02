@@ -33,6 +33,7 @@ class ResetPasswordCommand extends Command
         $password = PasswordGenerator::generate();
         DB::transaction(function () use ($user, $password, $audit): void {
             $user->password = $password;
+            $user->must_change_password = true;
             $user->save();
             $audit->record('password_reset', 'user', $user->id, $user->auditLabel());
         });

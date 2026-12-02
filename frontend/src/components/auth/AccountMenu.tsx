@@ -81,7 +81,7 @@ export function AccountMenu({ onNavigate }: { onNavigate: (section: SectionId) =
           {can("collect_addresses") && (
             <Link role="menuitem" href="/terrain" className={itemClass}>
               <Smartphone className="size-4" aria-hidden />
-              Saisie terrain (mobile)
+              Saisie hors connexion
             </Link>
           )}
           <button
