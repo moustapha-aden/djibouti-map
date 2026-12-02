@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { FormField, INPUT_CLASS } from "@/components/ui/FormField";
 import { DATA_STATUSES } from "@/config/geography";
 import { FACILITY_CATEGORIES, FACILITY_CATEGORY_IDS } from "@/config/infrastructure";
+import { useAuth } from "@/hooks/useAuth";
 import { useGeography } from "@/hooks/useGeography";
 import { HttpError, toError } from "@/lib/http";
 import { createFacility, updateFacility } from "@/services/infrastructureService";
@@ -15,6 +16,8 @@ import type { FacilityCategory, FacilityDetails, FacilityPayload } from "@/types
 export function FacilityForm({ facility }: { facility?: FacilityDetails }) {
   const { closeFacilityForm, notifyDataChanged, selectFacility, pickLocation, cancelPickLocation, isPickingLocation } =
     useGeography();
+  // The "official" status is reserved to administrators (also enforced by the API).
+  const canCertify = useAuth().can("certify_data");
 
   const [name, setName] = useState(facility?.name ?? "");
   const [category, setCategory] = useState<FacilityCategory>(facility?.category ?? "education");
@@ -137,7 +140,7 @@ export function FacilityForm({ facility }: { facility?: FacilityDetails }) {
         <FormField label="Statut des données" errors={fieldErrors.data_status}>
           {(control) => (
             <select {...control} className={INPUT_CLASS} value={dataStatus} onChange={(e) => setDataStatus(e.target.value as DataStatus)}>
-              {Object.entries(DATA_STATUSES).map(([value, { label }]) => (
+              {Object.entries(DATA_STATUSES).filter(([value]) => value !== "official" || canCertify).map(([value, { label }]) => (
                 <option key={value} value={value}>
                   {label}
                 </option>

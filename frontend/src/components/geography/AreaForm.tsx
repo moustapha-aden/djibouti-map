@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { FormField, INPUT_CLASS } from "@/components/ui/FormField";
 import { DATA_STATUSES, GEO_LEVELS } from "@/config/geography";
+import { useAuth } from "@/hooks/useAuth";
 import { useGeography } from "@/hooks/useGeography";
 import { HttpError, toError } from "@/lib/http";
 import { createArea, updateArea } from "@/services/geographyService";
@@ -24,6 +25,8 @@ interface AreaFormProps {
 export function AreaForm({ level, area, defaultParentId = null }: AreaFormProps) {
   const config = GEO_LEVELS[level];
   const { closeForm, notifyDataChanged, select } = useGeography();
+  // The "official" status is reserved to administrators (also enforced by the API).
+  const canCertify = useAuth().can("certify_data");
 
   const [name, setName] = useState(area?.name ?? "");
   const [code, setCode] = useState(area?.code ?? "");
@@ -102,7 +105,7 @@ export function AreaForm({ level, area, defaultParentId = null }: AreaFormProps)
             value={dataStatus}
             onChange={(e) => setDataStatus(e.target.value as DataStatus)}
           >
-            {Object.entries(DATA_STATUSES).map(([value, { label }]) => (
+            {Object.entries(DATA_STATUSES).filter(([value]) => value !== "official" || canCertify).map(([value, { label }]) => (
               <option key={value} value={value}>
                 {label}
               </option>

@@ -15,6 +15,7 @@ import {
 } from "@/config/map";
 import { VECTOR_SOURCE_ID } from "@/config/mapSources";
 import { useMapController } from "@/hooks/useMap";
+import { ADDRESS_SOURCE_ID, STREET_SOURCE_ID } from "@/lib/map/addressingLayers";
 import { isGeographySource } from "@/lib/map/geographyLayers";
 import { SOURCE_IDS } from "@/lib/map/ids";
 import { FACILITY_SOURCE_ID } from "@/lib/map/infrastructureLayers";
@@ -35,6 +36,7 @@ const SOURCE_LABELS: Record<string, string> = {
 function sourceLabel(sourceId: string | undefined): string {
   if (sourceId && isGeographySource(sourceId)) return "Limites administratives (API Laravel)";
   if (sourceId === FACILITY_SOURCE_ID) return "Équipements (API Laravel)";
+  if (sourceId === STREET_SOURCE_ID || sourceId === ADDRESS_SOURCE_ID) return "Adressage (API Laravel)";
   return (sourceId && SOURCE_LABELS[sourceId]) || "Données cartographiques";
 }
 

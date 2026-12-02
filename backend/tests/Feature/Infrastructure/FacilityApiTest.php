@@ -9,11 +9,12 @@ use App\Modules\UrbanInfrastructure\Models\Facility;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\ActsAsAdministrator;
 use Tests\TestCase;
 
 class FacilityApiTest extends TestCase
 {
-    use RefreshDatabase;
+    use ActsAsAdministrator, RefreshDatabase;
 
     /**
      * @return array<string, mixed>

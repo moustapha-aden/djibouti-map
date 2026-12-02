@@ -8,6 +8,7 @@ use App\Support\DatabaseSafety;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Tests\Concerns\ActsAsAdministrator;
 use Tests\Concerns\GeometryFixtures;
 use Tests\TestCase;
 
@@ -16,7 +17,7 @@ use Tests\TestCase;
  */
 class AuditFixesTest extends TestCase
 {
-    use GeometryFixtures, RefreshDatabase;
+    use ActsAsAdministrator, GeometryFixtures, RefreshDatabase;
 
     // ---- 1. Database safety --------------------------------------------------
 

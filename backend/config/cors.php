@@ -29,6 +29,8 @@ return [
 
     'max_age' => 0,
 
-    'supports_credentials' => false,
+    // Required by the Sanctum session cookie (frontend fetch with credentials: "include").
+    // Origins stay restricted to FRONTEND_URL: never use "*" together with credentials.
+    'supports_credentials' => true,
 
 ];

@@ -1,5 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 
+import type { UserPermissions } from "./auth";
+
 export type SectionId =
   | "home"
   | "explore"
@@ -8,10 +10,16 @@ export type SectionId =
   | "neighborhoods"
   | "infrastructure"
   | "layers"
-  | "settings";
+  | "settings"
+  | "account"
+  | "users"
+  | "activity"
+  | "addressing";
 
 export interface NavItem {
   id: SectionId;
   label: string;
   icon: LucideIcon;
+  /** Permission required to see the item (the API enforces it in any case). */
+  permission?: keyof UserPermissions;
 }

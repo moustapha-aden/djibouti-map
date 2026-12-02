@@ -2,6 +2,7 @@ import type { LayerSpecification, StyleSpecification } from "@maplibre/maplibre-
 
 import type { MapDisplaySettings } from "@/types/map";
 
+import { addressingSources, addressLayers, streetLayers, type AddressingOverlay } from "./addressingLayers";
 import { buildBasemapLayers } from "./basemapLayers";
 import { buildingLayers } from "./buildingLayers";
 import { geographyLayers, geographySources, type GeographyOverlay } from "./geographyLayers";
@@ -45,6 +46,7 @@ export function composeMapStyle(
     settings.terrain && !onImagery ? insertBelow(basemap.layers, [HILLSHADE_LAYER], isRoadOrLabel) : basemap.layers;
 
   const facilityOverlay: FacilityOverlay = { ...facilities, ...settings.facilities, onImagery };
+  const addressingOverlay: AddressingOverlay = { dataVersion: facilities.dataVersion, visible: settings.addressing, onImagery };
 
   const layers = [
     ...insertBelow(
@@ -53,10 +55,13 @@ export function composeMapStyle(
         ...buildingLayers({ extrude: settings.buildings3d, theme: onImagery ? "imagery" : "map" }),
         // Administrative areas above buildings, below labels.
         ...geographyLayers(geography),
+        // Streets below the base map labels.
+        ...streetLayers(addressingOverlay),
       ],
       isLabel,
     ),
-    // Facilities on top of everything so they stay visible and clickable.
+    // Validated addresses, then facilities on top of everything so they stay visible and clickable.
+    ...addressLayers(addressingOverlay),
     ...facilityLayers(facilityOverlay),
   ];
 
@@ -69,6 +74,7 @@ export function composeMapStyle(
       ...(settings.terrain ? terrainSources() : {}),
       ...geographySources(geography),
       ...facilitySources(facilityOverlay),
+      ...addressingSources(addressingOverlay),
     },
     layers,
   };

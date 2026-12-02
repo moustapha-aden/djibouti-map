@@ -5,6 +5,9 @@ namespace App\Modules\UrbanInfrastructure\Http\Requests;
 use App\Modules\Geography\Enums\DataStatus;
 use App\Modules\Geography\Services\GeometryValidator;
 use App\Modules\UrbanInfrastructure\Enums\FacilityCategory;
+use App\Modules\UrbanInfrastructure\Models\Facility;
+use App\Modules\Users\Support\DataAccess;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,10 +18,24 @@ abstract class FacilityRequest extends FormRequest
 {
     abstract protected function isCreation(): bool;
 
+    private string $denialReason = DataAccess::NO_PERMISSION;
+
+    /**
+     * Managers and administrators may write; official records and the official status are
+     * reserved to administrators (see DataAccess). Also enforced without the frontend.
+     */
     public function authorize(): bool
     {
-        // Access control arrives with the Users / Administration modules (Sanctum roles).
-        return true;
+        $record = $this->route('facility');
+        $reason = DataAccess::denialReason($this->user(), $record instanceof Facility ? $record : null, $this->input('data_status'));
+        $this->denialReason = $reason ?? $this->denialReason;
+
+        return $reason === null;
+    }
+
+    protected function failedAuthorization(): void
+    {
+        throw new AuthorizationException($this->denialReason);
     }
 
     /**

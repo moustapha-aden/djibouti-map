@@ -6,6 +6,7 @@ import { GeographyMapBridge } from "@/components/geography/GeographyMapBridge";
 import { GeographyProvider } from "@/components/geography/GeographyProvider";
 import { SelectionPanel } from "@/components/geography/SelectionPanel";
 import { MapProvider } from "@/components/map/MapProvider";
+import { ImageryInfoBadge } from "@/components/map/ImageryInfoBadge";
 import { MapStatusBar } from "@/components/map/MapStatusBar";
 import { MapToolbar } from "@/components/map/MapToolbar";
 import { MapViewport } from "@/components/map/MapViewport";
@@ -92,6 +93,7 @@ export function AppShell() {
               infoPanelOpen={infoPanelMode !== "closed"}
               onOpenMobileNav={() => setMobileNavOpen(true)}
               onToggleInfoPanel={toggleInfoPanel}
+              onNavigate={selectSection}
             />
 
             <main className="relative flex min-h-0 flex-1">
@@ -110,6 +112,7 @@ export function AppShell() {
                 <MapViewport />
                 <GeographyMapBridge />
                 <MapStatusBar />
+                <ImageryInfoBadge />
                 <MapToolbar />
               </div>
 

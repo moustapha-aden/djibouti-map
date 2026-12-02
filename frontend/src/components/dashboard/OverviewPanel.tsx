@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { GEO_LEVELS } from "@/config/geography";
 import { FACILITY_CATEGORIES, FACILITY_CATEGORY_IDS } from "@/config/infrastructure";
+import { useAuth } from "@/hooks/useAuth";
 import { useGeography } from "@/hooks/useGeography";
 import { useGeographySummary } from "@/hooks/useGeographyData";
 import { useFacilitySummary } from "@/hooks/useInfrastructureData";
@@ -16,6 +17,7 @@ const LEVELS: readonly GeoLevel[] = ["region", "district", "neighborhood"];
 export function OverviewPanel({ backend }: { backend: AsyncState<BackendStatus> }) {
   const { state: summary, reload } = useGeographySummary();
   const { openForm } = useGeography();
+  const canManage = useAuth().can("manage_geography");
 
   return (
     <div className="space-y-6">
@@ -70,7 +72,7 @@ export function OverviewPanel({ backend }: { backend: AsyncState<BackendStatus> 
                         ))}
                     </div>
                   ) : (
-                    <button
+                    canManage && <button
                       type="button"
                       onClick={() => openForm({ level, mode: "import" })}
                       className="text-xs text-accent hover:underline"
@@ -94,6 +96,7 @@ export function OverviewPanel({ backend }: { backend: AsyncState<BackendStatus> 
 function FacilityOverview() {
   const { state: summary } = useFacilitySummary();
   const { openFacilityForm } = useGeography();
+  const canManage = useAuth().can("manage_geography");
 
   return (
     <section className="space-y-2">
@@ -111,9 +114,11 @@ function FacilityOverview() {
             <p className="text-muted">
               Ajoutez des équipements, ou importez ceux d&apos;OpenStreetMap avec « php artisan infrastructure:import-osm ».
             </p>
-            <button type="button" onClick={() => openFacilityForm({ mode: "create" })} className="text-accent hover:underline">
-              Ajouter un équipement
-            </button>
+            {canManage && (
+              <button type="button" onClick={() => openFacilityForm({ mode: "create" })} className="text-accent hover:underline">
+                Ajouter un équipement
+              </button>
+            )}
           </div>
         ) : (
           <ul className="grid grid-cols-2 gap-1.5">

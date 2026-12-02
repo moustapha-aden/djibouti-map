@@ -5,7 +5,7 @@ Inventaire des fournisseurs de données externes utilisés par la carte, avec le
 | Usage | Fournisseur | Licence / conditions | Couverture de Djibouti |
 |---|---|---|---|
 | Fond standard, routes, noms, bâtiments | [OpenFreeMap](https://openfreemap.org) (style *Liberty*, schéma OpenMapTiles) | Données © OpenStreetMap (ODbL). Service gratuit, sans clé | Complète. Mise à jour régulière à partir d'OSM |
-| Imagerie satellite haute résolution (par défaut si une clé est configurée) | Esri World Imagery via ArcGIS Location Platform (`ibasemaps-api.arcgis.com`) | **Clé d'API obligatoire** (`NEXT_PUBLIC_ARCGIS_API_KEY`). Mention obligatoire : « Powered by Esri \| Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community ». Voir les quotas ci-dessous | **0,31 à 0,5 m** sur tout le territoire, prises de vue Vantor de 2022 à 2024. Publiée jusqu'au zoom 19 (voir le tableau) |
+| Imagerie satellite haute résolution (par défaut si une clé est configurée) | Esri World Imagery via ArcGIS Location Platform (`ibasemaps-api.arcgis.com`) | **Clé d'API obligatoire** (`NEXT_PUBLIC_ARCGIS_API_KEY`). Mention obligatoire : « Powered by Esri \| Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community ». Voir les quotas ci-dessous | **0,31 à 0,5 m** sur tout le territoire, prises de vue Vantor du 20/05/2022 (Tadjourah) au 29/09/2024 (lac Assal) ; Djibouti-ville : 05/02/2024. Publiée jusqu'au zoom 17, 18 ou 19 selon les zones (voir le tableau). La date de prise de vue est affichée sur la carte |
 | Imagerie satellite libre (repli) | [Sentinel-2 cloudless 2016](https://s2maps.eu), EOX IT Services | **CC BY 4.0** : usage libre, y compris commercial, avec attribution. Les millésimes 2018 et suivants sont en CC BY-NC-SA, non retenus | Complète, **résolution 10 m** : nette jusqu'au zoom 13, floue à l'échelle des rues |
 | Relief (DEM) | [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (Mapzen / Tilezen Joerd), encodage Terrarium | Données ouvertes, attribution requise. Pour Djibouti : SRTM et GMTED2010 (USGS), ETOPO1 (NOAA) | Complète, **~30 m** (SRTM). Source limitée au zoom 13, au-delà duquel il n'y a pas de détail réel supplémentaire |
 
@@ -37,6 +37,22 @@ Dans les deux modes, les étiquettes s'affichent en texte clair avec un halo som
 | Lac Assal | 0,34 m | 29/09/2024 | Legion-02 |
 
 Ces images sont publiées jusqu'au **zoom 19** : couche « World Imagery » aux zooms 12 à 17, « High Resolution 60cm » au zoom 18, « High Resolution 30cm » au zoom 19. La source est donc déclarée jusqu'au zoom 19 dans `config/mapSources.ts`. Une limite plus basse obligerait MapLibre à agrandir des tuiles moins détaillées, ce qui rend l'image floue (erreur corrigée le 01/12/2026 : la limite était d'abord fixée au zoom 17).
+Certaines zones s'arrêtent plus tôt : Tadjourah au zoom 17, Ali Sabieh et Dikhil au zoom 18. Au-delà, Esri ne publie pas d'image plus détaillée.
+
+**Date de prise de vue affichée sur la carte.** En mode Satellite ou Hybride avec Esri, un cartouche en haut à gauche indique l'image visible **au centre de la carte** :
+- la **date de prise de vue** (champ `SRC_DATE`), le fournisseur, le capteur et la résolution ;
+- séparément, la **version Esri qui l'a publiée** (`ReleaseName`, par exemple « Maps 2024.R05 »). Ce n'est pas une date de prise de vue : à Tadjourah, l'image du 20/05/2022 est publiée dans « Raster Basemaps 2025.R08 » ;
+- sous le zoom 12, la mosaïque TerraColor (15 m) n'a pas de date publiée : le cartouche l'indique, aucune date n'est inventée ;
+- si le service de métadonnées ne répond pas : « Date de prise de vue indisponible ».
+
+Fonctionnement :
+- Les métadonnées viennent du service public `services.arcgisonline.com/.../World_Imagery/MapServer/identify` (couches 0 à 3, sans clé, CORS autorisé ; surchargeable par `NEXT_PUBLIC_ESRI_IMAGERY_METADATA_URL`). `ibasemaps-api` ne les expose pas (HTTP 404).
+- La clé ArcGIS n'est jamais envoyée à ce service.
+- Correspondance vérifiée le 01/12/2026 : les tuiles d'`ibasemaps-api` sont identiques octet pour octet à celles du service public (27 tuiles sur 27, zooms 10 à 19, cinq sites).
+- MapLibre affiche des tuiles 256 px au zoom `round(zoom + 1)` : c'est ce niveau qui sert à choisir l'image décrite.
+- Une requête par lieu (arrondi à ~110 m), mise en cache, lancée 400 ms après l'arrêt de la carte.
+
+**Historique (Esri Wayback, 110 versions analysées de 2019 à 2026)** : l'image de Djibouti-ville a été remplacée environ une fois par an (prises de vue du 02/04/2017, 14/02/2018, 21/04/2019, 01/03/2020, 22/10/2020, 21/01/2022, 07/05/2022, puis 05/02/2024). Elle n'a plus changé depuis la version du 09/05/2024.
 
 **Quotas et coûts** ([tarifs ArcGIS Location Platform](https://location.arcgis.com/pricing/)) :
 - Les requêtes vers `ibasemaps-api.arcgis.com` sont comptées comme « Basemap tiles » : **2 millions gratuites par mois**, puis 0,15 $ les 1 000 tuiles, uniquement si la facturation à l'usage est activée.

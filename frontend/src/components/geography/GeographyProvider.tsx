@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { GEO_LEVELS } from "@/config/geography";
 import { useAsync } from "@/hooks/useAsync";
+import { useAuth } from "@/hooks/useAuth";
 import {
   GeographyContext,
   type AreaFormTarget,
@@ -97,21 +98,27 @@ export function GeographyProvider({ children, onSelect, onNavigate }: GeographyP
     [onNavigate],
   );
 
+  // Forms only exist for users allowed to write (the API checks every request anyway).
+  const { can } = useAuth();
+  const canManage = can("manage_geography");
+
   const openForm = useCallback(
     (target: AreaFormTarget) => {
+      if (!canManage) return;
       setFormTarget(target);
       onNavigate?.(GEO_LEVELS[target.level].section);
     },
-    [onNavigate],
+    [canManage, onNavigate],
   );
   const closeForm = useCallback(() => setFormTarget(null), []);
 
   const openFacilityForm = useCallback(
     (target: FacilityFormTarget) => {
+      if (!canManage) return;
       setFacilityForm(target);
       onNavigate?.("infrastructure");
     },
-    [onNavigate],
+    [canManage, onNavigate],
   );
   const closeFacilityForm = useCallback(() => {
     setFacilityForm(null);
@@ -145,8 +152,9 @@ export function GeographyProvider({ children, onSelect, onNavigate }: GeographyP
       fitRequest,
       dataVersion,
       parentFilters,
-      formTarget,
-      facilityForm,
+      // A form left open is hidden as soon as the permission is lost (logout, role change).
+      formTarget: canManage ? formTarget : null,
+      facilityForm: canManage ? facilityForm : null,
       isPickingLocation,
       select,
       selectFacility,
@@ -186,6 +194,7 @@ export function GeographyProvider({ children, onSelect, onNavigate }: GeographyP
       pickLocation,
       cancelPickLocation,
       resolvePickLocation,
+      canManage,
     ],
   );
 

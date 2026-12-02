@@ -5,6 +5,7 @@ import { FacilityDetailsView } from "@/components/infrastructure/FacilityDetails
 import { Button } from "@/components/ui/Button";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { GEO_LEVELS } from "@/config/geography";
+import { useAuth } from "@/hooks/useAuth";
 import { useGeography } from "@/hooks/useGeography";
 import { toError } from "@/lib/http";
 import { deleteArea } from "@/services/geographyService";
@@ -30,6 +31,8 @@ function AreaDetailsView({ area }: { area: AreaDetails }) {
   const config = GEO_LEVELS[area.level];
   const childConfig = config.child ? GEO_LEVELS[config.child] : null;
   const { select, showChildren, openForm, clearSelection, notifyDataChanged } = useGeography();
+  // Same rule as the API: official areas are reserved to administrators.
+  const editable = useAuth().canModify(area.data_status);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -101,20 +104,24 @@ function AreaDetailsView({ area }: { area: AreaDetails }) {
             Centrer
           </Button>
         )}
-        <Button icon={Pencil} onClick={() => openForm({ level: area.level, mode: "edit", id: area.id })}>
-          Modifier
-        </Button>
+        {editable && (
+          <Button icon={Pencil} onClick={() => openForm({ level: area.level, mode: "edit", id: area.id })}>
+            Modifier
+          </Button>
+        )}
         {childConfig && (
           <Button icon={ChevronRight} onClick={() => showChildren(area)}>
             {childConfig.plural}
           </Button>
         )}
-        <Button icon={Trash2} variant="ghost" className="text-danger" onClick={() => setConfirmingDelete(true)}>
-          Supprimer
-        </Button>
+        {editable && (
+          <Button icon={Trash2} variant="ghost" className="text-danger" onClick={() => setConfirmingDelete(true)}>
+            Supprimer
+          </Button>
+        )}
       </div>
 
-      {confirmingDelete && (
+      {editable && confirmingDelete && (
         <div role="alertdialog" aria-label="Confirmer la suppression" className="space-y-2 rounded-lg border border-danger/40 bg-danger/10 p-3 text-xs">
           <p>
             Supprimer définitivement « {area.name} » ? Cette action est irréversible.

@@ -2,7 +2,8 @@ import { MapPinned, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 
 import { IconButton } from "@/components/ui/IconButton";
 import { APP_NAME, APP_TAGLINE } from "@/config/app";
-import { MAIN_NAV_ITEMS, SETTINGS_NAV_ITEM } from "@/config/navigation";
+import { ADMIN_NAV_ITEMS, MAIN_NAV_ITEMS, SETTINGS_NAV_ITEM } from "@/config/navigation";
+import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/cn";
 import type { NavItem, SectionId } from "@/types/navigation";
 
@@ -50,6 +51,9 @@ export function Sidebar({
   onToggleCollapsed,
   onCloseMobile,
 }: SidebarProps) {
+  const { can } = useAuth();
+  const adminItems = ADMIN_NAV_ITEMS.filter((item) => item.permission && can(item.permission));
+
   return (
     <aside
       aria-label="Navigation principale"
@@ -81,6 +85,13 @@ export function Sidebar({
             onSelect={onSelect}
           />
         ))}
+        {adminItems.length > 0 && (
+          <div className="mt-3 space-y-1 border-t border-border pt-3" role="group" aria-label="Administration">
+            {adminItems.map((item) => (
+              <NavButton key={item.id} item={item} active={item.id === activeSection} collapsed={collapsed} onSelect={onSelect} />
+            ))}
+          </div>
+        )}
       </nav>
 
       <div className="space-y-1 border-t border-border p-2">
