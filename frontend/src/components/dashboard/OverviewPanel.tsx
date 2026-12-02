@@ -22,7 +22,7 @@ export function OverviewPanel({ backend }: { backend: AsyncState<BackendStatus> 
   return (
     <div className="space-y-6">
       <p className="text-sm leading-relaxed text-muted">
-        Explorez le territoire de Djibouti, ses régions, ses districts et les quartiers de Djibouti-ville.
+        Explorez le territoire de Djibouti, ses régions, ses communes et les quartiers de Djibouti-ville.
       </p>
 
       <section className="space-y-2">

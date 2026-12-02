@@ -29,7 +29,7 @@ export const ACTION_LABELS: Record<string, string> = {
 
 const SUBJECT_LABELS: Record<string, string> = {
   region: "Région",
-  district: "District",
+  district: "Commune",
   neighborhood: "Quartier",
   facility: "Équipement",
   user: "Utilisateur",

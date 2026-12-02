@@ -26,7 +26,12 @@ interface GeographyProviderProps {
   onNavigate?: (section: SectionId) => void;
 }
 
-const NO_PARENT_FILTERS: Record<GeoLevel, number | null> = { region: null, district: null, neighborhood: null };
+/** `undefined` = not chosen yet (the default area is applied); `null` = all. */
+const INITIAL_PARENT_FILTERS: Record<GeoLevel, number | null | undefined> = {
+  region: undefined,
+  district: undefined,
+  neighborhood: undefined,
+};
 
 /**
  * Shared state of the territory data: selection (area or facility), data version,
@@ -37,10 +42,11 @@ export function GeographyProvider({ children, onSelect, onNavigate }: GeographyP
   const [selectedFacilityId, setSelectedFacilityId] = useState<number | null>(null);
   const [fitRequest, setFitRequest] = useState(0);
   const [dataVersion, setDataVersion] = useState(0);
-  const [parentFilters, setParentFilters] = useState(NO_PARENT_FILTERS);
+  const [parentFilters, setParentFilters] = useState(INITIAL_PARENT_FILTERS);
   const [formTarget, setFormTarget] = useState<AreaFormTarget | null>(null);
   const [facilityForm, setFacilityForm] = useState<FacilityFormTarget | null>(null);
   const [isPickingLocation, setIsPickingLocation] = useState(false);
+  const [isDrawing, setDrawing] = useState(false);
   const pickCallback = useRef<((location: LngLat) => void) | null>(null);
 
   const areaLoader = useCallback(
@@ -156,6 +162,8 @@ export function GeographyProvider({ children, onSelect, onNavigate }: GeographyP
       formTarget: canManage ? formTarget : null,
       facilityForm: canManage ? facilityForm : null,
       isPickingLocation,
+      isDrawing,
+      setDrawing,
       select,
       selectFacility,
       clearSelection,
@@ -181,6 +189,7 @@ export function GeographyProvider({ children, onSelect, onNavigate }: GeographyP
       formTarget,
       facilityForm,
       isPickingLocation,
+      isDrawing,
       select,
       selectFacility,
       clearSelection,

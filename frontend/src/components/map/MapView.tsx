@@ -26,6 +26,9 @@ setWorkerUrl(`${MAPLIBRE_WORKER_PATH}?v=${getVersion()}`);
 
 const BASEMAP_UNAVAILABLE = "Le fond cartographique n'a pas pu être chargé.";
 
+/** Prefix of the sources and layers created by the boundary drawing tool (terra-draw). */
+const DRAWING_PREFIX = "td-";
+
 const SOURCE_LABELS: Record<string, string> = {
   [VECTOR_SOURCE_ID]: "Fond vectoriel OpenStreetMap",
   [SOURCE_IDS.satellite]: "Imagerie satellite",
@@ -135,7 +138,16 @@ export function MapView({ style }: MapViewProps) {
     if (!map || style === appliedStyleRef.current) return;
 
     appliedStyleRef.current = style;
-    map.setStyle(style, { diff: true });
+    map.setStyle(style, {
+      diff: true,
+      // A boundary being drawn (terra-draw, "td-" sources and layers) survives style changes.
+      transformStyle: (previous, next) => {
+        if (!previous) return next;
+        const drawingSources = Object.fromEntries(Object.entries(previous.sources).filter(([id]) => id.startsWith(DRAWING_PREFIX)));
+        const drawingLayers = previous.layers.filter((layer) => layer.id.startsWith(DRAWING_PREFIX));
+        return drawingLayers.length === 0 ? next : { ...next, sources: { ...next.sources, ...drawingSources }, layers: [...next.layers, ...drawingLayers] };
+      },
+    });
   }, [style]);
 
   // MapLibre forces `position: relative` on its container, so sizing is done by the wrapper.

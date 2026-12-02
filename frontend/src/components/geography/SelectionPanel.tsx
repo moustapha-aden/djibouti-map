@@ -189,7 +189,7 @@ export function SelectionPanel({ onClose }: { onClose: () => void }) {
           </span>
           <p className="text-sm font-medium">Aucune zone sélectionnée</p>
           <p className="text-xs leading-relaxed text-muted">
-            Cliquez sur une région, un district, un quartier ou un équipement sur la carte, ou choisissez-en un dans les
+            Cliquez sur une région, une commune, un quartier ou un équipement sur la carte, ou choisissez-en un dans les
             listes ou la recherche.
           </p>
         </div>

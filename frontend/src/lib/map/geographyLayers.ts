@@ -35,7 +35,8 @@ export function geographySources(overlay: GeographyOverlay): Record<string, Sour
         type: "geojson",
         data: geojsonUrl(level, overlay.dataVersion),
         promoteId: "id",
-        attribution: "Limites administratives : base Djibouti Map (voir statut de chaque entité)",
+        attribution:
+          "Limites administratives (statut « importée », approximatives) : régions Natural Earth ; communes : districts FEWS NET / OCHA 2020, CC BY 3.0 IGO — via geoBoundaries",
       } satisfies SourceSpecification,
     ]),
   );

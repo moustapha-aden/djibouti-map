@@ -9,8 +9,9 @@ export function MissingGeometryNotice({ name }: { name: string }) {
         Données géographiques manquantes
       </p>
       <p className="mt-2 text-muted">
-        Aucune limite n&apos;est enregistrée pour « {name} ». Ajoutez une géométrie issue d&apos;une source vérifiée
-        (fichier GeoJSON) : aucune frontière n&apos;est générée automatiquement.
+        Aucune limite n&apos;est enregistrée pour « {name} ». Ajoutez-la avec « Modifier » : fichier GeoJSON d&apos;une
+        source vérifiée, ou contour dessiné sur la carte d&apos;après votre connaissance du terrain. Aucune frontière
+        n&apos;est générée automatiquement.
       </p>
     </div>
   );

@@ -20,7 +20,7 @@ export const MAIN_NAV_ITEMS: readonly NavItem[] = [
   { id: "home", label: "Accueil", icon: House },
   { id: "explore", label: "Explorer la carte", icon: Compass },
   { id: "regions", label: "Régions", icon: MapIcon },
-  { id: "districts", label: "Districts", icon: LayoutGrid },
+  { id: "districts", label: "Communes", icon: LayoutGrid },
   { id: "neighborhoods", label: "Quartiers", icon: Building2 },
   { id: "infrastructure", label: "Infrastructures", icon: Hospital },
   { id: "layers", label: "Couches cartographiques", icon: Layers },

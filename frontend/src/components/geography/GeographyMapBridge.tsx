@@ -30,6 +30,7 @@ export function GeographyMapBridge() {
     selectedFacility,
     fitRequest,
     isPickingLocation,
+    isDrawing,
     resolvePickLocation,
   } = useGeography();
   const fittedRequest = useRef(0);
@@ -41,6 +42,8 @@ export function GeographyMapBridge() {
     const areaLayers = () => existing(GEO_LEVELS_BY_PRECISION.map(geographyFillLayerId));
 
     const handleClick = (event: MapMouseEvent) => {
+      // Drawing a boundary: clicks place vertices, they never select an area.
+      if (isDrawing) return;
       if (resolvePickLocation({ longitude: event.lngLat.lng, latitude: event.lngLat.lat })) return;
 
       const facilityLayers = existing([FACILITY_POINT_LAYER_ID]);
@@ -75,6 +78,7 @@ export function GeographyMapBridge() {
     };
 
     const handleMove = (event: MapMouseEvent) => {
+      if (isDrawing) return;
       const layers = [...existing([FACILITY_POINT_LAYER_ID]), ...areaLayers()];
       const hovering = layers.length > 0 && map.queryRenderedFeatures(event.point, { layers }).length > 0;
       map.getCanvas().style.cursor = hovering ? "pointer" : "";
@@ -86,7 +90,7 @@ export function GeographyMapBridge() {
       map.off("click", handleClick);
       map.off("mousemove", handleMove);
     };
-  }, [map, select, selectFacility, resolvePickLocation]);
+  }, [map, select, selectFacility, resolvePickLocation, isDrawing]);
 
   // Crosshair cursor while a form waits for a location (set on the container: it wins over hover).
   useEffect(() => {

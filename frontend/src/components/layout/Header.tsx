@@ -4,6 +4,7 @@ import { AccountMenu } from "@/components/auth/AccountMenu";
 import { MapStyleMenu } from "@/components/map/MapStyleMenu";
 import { ViewModeToggle } from "@/components/map/ViewModeToggle";
 import { IconButton } from "@/components/ui/IconButton";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { APP_NAME } from "@/config/app";
 import type { BackendStatus } from "@/types/api";
 import type { AsyncState } from "@/types/async";
@@ -34,6 +35,7 @@ export function Header({ backend, infoPanelOpen, onOpenMobileNav, onToggleInfoPa
         </div>
         <ViewModeToggle />
         <MapStyleMenu />
+        <ThemeToggle />
         <IconButton
           label="Panneau d'informations"
           icon={PanelRight}

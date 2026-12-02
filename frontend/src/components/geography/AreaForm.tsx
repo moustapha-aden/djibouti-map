@@ -33,7 +33,10 @@ export function AreaForm({ level, area, defaultParentId = null }: AreaFormProps)
   const [description, setDescription] = useState(area?.description ?? "");
   const [dataStatus, setDataStatus] = useState<DataStatus>(area?.data_status ?? "pending");
   const [source, setSource] = useState(area?.source ?? "");
-  const [parentId, setParentId] = useState<number | null>(area?.parent?.id ?? defaultParentId);
+  // Creation without a chosen parent: undefined, so the select pre-selects Djibouti.
+  const [parentId, setParentId] = useState<number | null | undefined>(
+    area ? (area.parent?.id ?? null) : (defaultParentId ?? undefined),
+  );
   const [geometry, setGeometry] = useState<GeometryChange>({ mode: "keep" });
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -141,6 +144,8 @@ export function AreaForm({ level, area, defaultParentId = null }: AreaFormProps)
         value={geometry}
         onChange={setGeometry}
         hasExisting={Boolean(area?.has_geometry)}
+        existingGeometry={area?.geometry ?? null}
+        color={GEO_LEVELS[level].color}
         errors={fieldErrors.geometry}
       />
 

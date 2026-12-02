@@ -31,11 +31,14 @@ export interface GeographyContextValue {
   /** Incremented after every create / update / delete / import: lists and map reload. */
   dataVersion: number;
   /** Parent filter of the district and neighborhood explorers. */
-  parentFilters: Record<GeoLevel, number | null>;
+  /** `undefined` = not chosen yet (Djibouti is pre-selected); `null` = all. */
+  parentFilters: Record<GeoLevel, number | null | undefined>;
   formTarget: AreaFormTarget | null;
   facilityForm: FacilityFormTarget | null;
   /** True while the next map click must provide a location (facility form). */
   isPickingLocation: boolean;
+  /** True while a boundary is being drawn on the map: clicks no longer select anything. */
+  isDrawing: boolean;
 
   select: (selection: AreaSelection, options?: { fit?: boolean }) => void;
   selectFacility: (id: number, options?: { fit?: boolean }) => void;
@@ -51,6 +54,7 @@ export interface GeographyContextValue {
   /** Waits for the next map click; the callback receives its coordinates. */
   pickLocation: (onPick: (location: LngLat) => void) => void;
   cancelPickLocation: () => void;
+  setDrawing: (drawing: boolean) => void;
   /** Called by the map bridge; returns true when the click was consumed by a pick. */
   resolvePickLocation: (location: LngLat) => boolean;
 }

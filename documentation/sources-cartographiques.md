@@ -11,6 +11,22 @@ Inventaire des fournisseurs de données externes utilisés par la carte, avec le
 
 Toutes les attributions sont affichées automatiquement par la carte (bouton ⓘ en bas à droite).
 
+## Limites administratives importées (02/12/2026)
+
+Aucune limite officielle n'étant publiée en données ouvertes, les limites suivantes ont été importées au statut **« importée »** (jamais « officielle ») et restent à remplacer par les limites officielles dès qu'elles sont disponibles (ministère de l'Intérieur, communes, INSTAD).
+
+| Niveau | Source | Licence | Remarques |
+|---|---|---|---|
+| 6 régions | [Natural Earth](https://www.naturalearthdata.com) via [geoBoundaries](https://www.geoboundaries.org) (gbOpen DJI ADM1, année 2021) | Domaine public | Contours approximatifs (échelle 1:10 000 000, 18 à 76 sommets) |
+| 11 districts | FEWS NET / OCHA FISS via geoBoundaries (gbOpen DJI ADM2, année 2020) | CC BY 3.0 IGO (attribution obligatoire) | Antérieurs au découpage régional actuel : chaque district est marqué « à vérifier » dans sa description |
+
+- Rattachement d'un district à sa région : la région qui contient la plus grande part de sa surface, sauf le district « Djibouti », rattaché par son nom à la région Djibouti (décision du 02/12/2026 ; son contour de 2020 est à 65 % dans la région Arta).
+- La région Arta n'a aucun district dans la source de 2020.
+- Les noms sont repris tels quels de la source ; les orthographes douteuses sont signalées dans la description (« YobokiI » → Yoboki, « Dilkhil » → Dikhil, « Ali Sabeh » → Ali Sabieh).
+- Fichiers sources (SHA-256) : ADM1 `b25768ba…01cb93`, ADM2 `d49edfdf…c97ac`.
+- Le jeu « COD-AB » de l'OCHA sur HDX n'a pas été retenu : il est dérivé de GADM, dont la licence interdit l'usage commercial et la redistribution.
+- Quartiers : aucune source ouverte ; ils seront saisis à partir de la liste fournie par l'administrateur, sans limite inventée.
+
 ## Modes Satellite et Hybride
 
 L'imagerie est toujours la couche la plus basse. Les informations géographiques proviennent des données OpenStreetMap réelles (OpenFreeMap) et sont superposées :

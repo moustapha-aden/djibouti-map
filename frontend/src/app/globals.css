@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* GIS dark theme — design tokens */
+/* Design tokens — dark theme (default). Overridden below for the light theme. */
 @theme {
   --color-canvas: #0b1118;
   --color-surface: #111a24;
@@ -21,6 +21,21 @@
 
 :root {
   color-scheme: dark;
+}
+
+/* Light theme ("mode clair"): set on <html data-theme="light"> before the first paint (see layout). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-canvas: #f3f6f9;
+  --color-surface: #ffffff;
+  --color-surface-hover: #eaf0f5;
+  --color-border: #d5dde6;
+  --color-foreground: #0f1b2a;
+  --color-muted: #566579;
+  --color-accent: #1f78b4;
+  --color-success: #1d8655;
+  --color-warning: #a8670d;
+  --color-danger: #c8352d;
 }
 
 body {

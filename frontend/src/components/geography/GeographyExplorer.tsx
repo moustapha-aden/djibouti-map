@@ -41,7 +41,7 @@ export function GeographyExplorer({ level }: { level: GeoLevel }) {
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query.trim(), 250);
   const parentId = parentFilters[level];
-  const { state, reload } = useAreaList(level, { q: debouncedQuery, parentId });
+  const { state, reload } = useAreaList(level, { q: debouncedQuery, parentId: parentId ?? null });
 
   if (formTarget?.level === level) {
     if (formTarget.mode === "edit") return <EditAreaForm level={level} id={formTarget.id} />;
