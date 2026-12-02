@@ -1,6 +1,7 @@
 import { ChevronRight, Crosshair, MousePointerClick, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 
+import { AddressDetailsView } from "@/components/addressing/AddressDetailsView";
 import { FacilityDetailsView } from "@/components/infrastructure/FacilityDetailsView";
 import { Button } from "@/components/ui/Button";
 import { PanelHeader } from "@/components/ui/PanelHeader";
@@ -157,21 +158,35 @@ function AreaDetailsView({ area }: { area: AreaDetails }) {
 
 /** Right-hand panel showing the selected administrative area or facility. */
 export function SelectionPanel({ onClose }: { onClose: () => void }) {
-  const { selection, selectedArea, selectedFacilityId, selectedFacility } = useGeography();
+  const { selection, selectedArea, selectedFacilityId, selectedFacility, selectedAddressId, selectedAddress } = useGeography();
   const area = selectedArea.status === "success" ? selectedArea.data : null;
   // Ignore the previous selection while the new one is loading.
   const current = area && selection && area.level === selection.level && area.id === selection.id ? area : null;
   const facility =
     selectedFacility.status === "success" && selectedFacility.data?.id === selectedFacilityId ? selectedFacility.data : null;
+  const address =
+    selectedAddress.status === "success" && selectedAddress.data?.id === selectedAddressId ? selectedAddress.data : null;
 
   return (
     <>
       <PanelHeader
         title="Informations"
-        subtitle={selectedFacilityId !== null ? "Équipement sélectionné" : "Zone géographique sélectionnée"}
+        subtitle={
+          selectedAddressId !== null ? "Adresse sélectionnée" : selectedFacilityId !== null ? "Équipement sélectionné" : "Zone géographique sélectionnée"
+        }
         onClose={onClose}
       />
-      {selectedFacilityId !== null ? (
+      {selectedAddressId !== null ? (
+        address ? (
+          <AddressDetailsView key={address.id} address={address} />
+        ) : selectedAddress.status === "error" ? (
+          <p role="alert" className="p-4 text-xs text-danger">
+            Impossible de charger l&apos;adresse : {selectedAddress.error.message}
+          </p>
+        ) : (
+          <p className="p-4 text-xs text-muted">Chargement…</p>
+        )
+      ) : selectedFacilityId !== null ? (
         facility ? (
           <FacilityDetailsView key={facility.id} facility={facility} />
         ) : selectedFacility.status === "error" ? (
@@ -196,7 +211,7 @@ export function SelectionPanel({ onClose }: { onClose: () => void }) {
           </span>
           <p className="text-sm font-medium">Aucune zone sélectionnée</p>
           <p className="text-xs leading-relaxed text-muted">
-            Cliquez sur une région, une commune, un quartier ou un équipement sur la carte, ou choisissez-en un dans les
+            Cliquez sur une région, une commune, un quartier, une maison ou un équipement sur la carte, ou choisissez-en un dans les
             listes ou la recherche.
           </p>
         </div>

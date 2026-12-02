@@ -86,22 +86,6 @@ export function geographyLayers(overlay: GeographyOverlay): LayerSpecification[]
         },
       },
       {
-        id: `${PREFIX}${level}-point-label`,
-        type: "symbol",
-        source,
-        minzoom: 13,
-        filter: ["==", ["geometry-type"], "Point"],
-        layout: {
-          "text-field": ["get", "name"],
-          "text-font": ["Noto Sans Regular"],
-          "text-size": 11,
-          "text-offset": [0, 1.1],
-          "text-anchor": "top",
-          "text-optional": true,
-        },
-        paint: { "text-color": color, "text-halo-color": "#ffffff", "text-halo-width": 1.4 },
-      },
-      {
         id: `${PREFIX}${level}-selected`,
         type: "line",
         source,
@@ -110,5 +94,43 @@ export function geographyLayers(overlay: GeographyOverlay): LayerSpecification[]
         paint: { "line-color": "#ffffff", "line-width": line.width + 2.5 },
       },
     ];
+  });
+}
+
+/** Name labels: communes at medium zoom, neighbourhoods closer (regions are named by the base map). */
+const LABEL_STYLE: Partial<Record<GeoLevel, { minzoom: number; maxzoom: number; size: unknown; dark: string }>> = {
+  district: { minzoom: 10.5, maxzoom: 14, size: ["interpolate", ["linear"], ["zoom"], 10.5, 12, 13, 15], dark: "#4c1d95" },
+  neighborhood: { minzoom: 12.5, maxzoom: 24, size: ["interpolate", ["linear"], ["zoom"], 12.5, 11, 15, 13.5, 18, 16], dark: "#064e3b" },
+};
+
+/**
+ * Names of communes and neighbourhoods, ABOVE the base map labels (they win collisions):
+ * bold capitals with a thick halo, light on imagery. Points (position only) get the name
+ * under the dot; areas with a boundary get it at their centre.
+ */
+export function geographyLabelLayers(overlay: GeographyOverlay, onImagery: boolean): LayerSpecification[] {
+  return DRAW_ORDER.filter((level) => overlay.visibleLevels[level] && LABEL_STYLE[level]).map((level): LayerSpecification => {
+    const style = LABEL_STYLE[level]!;
+    return {
+      id: `${PREFIX}${level}-label`,
+      type: "symbol",
+      source: geographySourceId(level),
+      minzoom: style.minzoom,
+      maxzoom: style.maxzoom,
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": style.size as number,
+        "text-transform": "uppercase",
+        "text-letter-spacing": 0.06,
+        "text-max-width": 8,
+        "text-offset": ["case", ["==", ["geometry-type"], "Point"], ["literal", [0, 1.2]], ["literal", [0, 0]]],
+        "text-anchor": ["case", ["==", ["geometry-type"], "Point"], "top", "center"],
+        "symbol-sort-key": ["case", ["==", ["geometry-type"], "Point"], 1, 0],
+      },
+      paint: onImagery
+        ? { "text-color": "#ffffff", "text-halo-color": "rgba(0, 0, 0, 0.9)", "text-halo-width": 2.2 }
+        : { "text-color": style.dark, "text-halo-color": "#ffffff", "text-halo-width": 2.4 },
+    };
   });
 }

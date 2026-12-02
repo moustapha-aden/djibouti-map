@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { GEO_LEVELS_BY_PRECISION } from "@/config/geography";
 import { useGeography } from "@/hooks/useGeography";
 import { useMap } from "@/hooks/useMap";
+import { ADDRESS_POINT_LAYER_ID } from "@/lib/map/addressingLayers";
 import { geographyFillLayerId, geographyPointLayerId } from "@/lib/map/geographyLayers";
 import { FACILITY_POINT_LAYER_ID } from "@/lib/map/infrastructureLayers";
 import type { GeoLevel } from "@/types/geography";
@@ -24,6 +25,9 @@ export function GeographyMapBridge() {
   const {
     select,
     selectFacility,
+    selectAddress,
+    selectedAddressId,
+    selectedAddress,
     selection,
     selectedArea,
     selectedFacilityId,
@@ -65,6 +69,24 @@ export function GeographyMapBridge() {
         }
       }
 
+      // Houses (validated addresses): same tolerance as facilities.
+      const addressLayers = existing([ADDRESS_POINT_LAYER_ID]);
+      if (addressLayers.length > 0) {
+        const { x, y } = event.point;
+        const house = map.queryRenderedFeatures(
+          [
+            [x - 6, y - 6],
+            [x + 6, y + 6],
+          ],
+          { layers: addressLayers },
+        )[0];
+        const addressId = Number(house?.properties.id);
+        if (house && Number.isInteger(addressId)) {
+          selectAddress(addressId, { fit: false });
+          return;
+        }
+      }
+
       const layers = areaLayers();
       if (layers.length === 0) return;
       // Same tolerance as facilities: position dots of neighbourhoods are small targets.
@@ -88,7 +110,7 @@ export function GeographyMapBridge() {
 
     const handleMove = (event: MapMouseEvent) => {
       if (isDrawing) return;
-      const layers = [...existing([FACILITY_POINT_LAYER_ID]), ...areaLayers()];
+      const layers = [...existing([FACILITY_POINT_LAYER_ID, ADDRESS_POINT_LAYER_ID]), ...areaLayers()];
       const hovering = layers.length > 0 && map.queryRenderedFeatures(event.point, { layers }).length > 0;
       map.getCanvas().style.cursor = hovering ? "pointer" : "";
     };
@@ -99,7 +121,7 @@ export function GeographyMapBridge() {
       map.off("click", handleClick);
       map.off("mousemove", handleMove);
     };
-  }, [map, select, selectFacility, resolvePickLocation, isDrawing]);
+  }, [map, select, selectFacility, selectAddress, resolvePickLocation, isDrawing]);
 
   // Crosshair cursor while a form waits for a location (set on the container: it wins over hover).
   useEffect(() => {
@@ -138,6 +160,16 @@ export function GeographyMapBridge() {
       { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM },
     );
   }, [map, selection, selectedArea, fitRequest]);
+
+  // Centre on the selected house.
+  useEffect(() => {
+    if (!map || selectedAddress.status !== "success" || fitRequest === fittedRequest.current) return;
+    const address = selectedAddress.data;
+    if (!address || address.id !== selectedAddressId) return;
+
+    fittedRequest.current = fitRequest;
+    map.easeTo({ center: [address.location.longitude, address.location.latitude], zoom: Math.max(map.getZoom(), 18) });
+  }, [map, selectedAddressId, selectedAddress, fitRequest]);
 
   // Centre on the selected facility.
   useEffect(() => {

@@ -26,13 +26,9 @@ export function addressingSources(overlay: AddressingOverlay): Record<string, So
   };
 }
 
-/** Street lines (dashed while the name is only proposed) with their names. Below the base map labels. */
+/** Street lines (dashed while the name is only proposed), below the base map labels. */
 export function streetLayers(overlay: AddressingOverlay): LayerSpecification[] {
   if (!overlay.visible) return [];
-
-  const textPaint = overlay.onImagery
-    ? { "text-color": "#fde68a", "text-halo-color": "rgba(0, 0, 0, 0.85)", "text-halo-width": 1.4 }
-    : { "text-color": "#92400e", "text-halo-color": "#ffffff", "text-halo-width": 1.4 };
 
   return [
     {
@@ -54,18 +50,34 @@ export function streetLayers(overlay: AddressingOverlay): LayerSpecification[] {
         "line-dasharray": [2, 1.5],
       },
     },
+  ];
+}
+
+/**
+ * Street names, ABOVE the base map labels: on a collision MapLibre keeps the upper layer,
+ * so the platform's names win over the base map's. Bold, sized with the zoom, thick halo.
+ */
+export function streetLabelLayers(overlay: AddressingOverlay): LayerSpecification[] {
+  if (!overlay.visible) return [];
+
+  return [
     {
       id: "dm-streets-labels",
       type: "symbol",
       source: STREET_SOURCE_ID,
-      minzoom: 14,
+      minzoom: 13.5,
       layout: {
         "symbol-placement": "line",
+        "symbol-spacing": 280,
         "text-field": ["get", "name"],
-        "text-font": ["Noto Sans Regular"],
-        "text-size": 11,
+        "text-font": ["Noto Sans Bold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 11, 16, 13.5, 19, 16],
+        "text-letter-spacing": 0.02,
+        "text-max-angle": 35,
       },
-      paint: textPaint,
+      paint: overlay.onImagery
+        ? { "text-color": "#ffffff", "text-halo-color": "rgba(0, 0, 0, 0.9)", "text-halo-width": 2 }
+        : { "text-color": "#7c2d12", "text-halo-color": "#ffffff", "text-halo-width": 2.2 },
     },
   ];
 }
@@ -81,7 +93,7 @@ export function addressLayers(overlay: AddressingOverlay): LayerSpecification[] 
       source: ADDRESS_SOURCE_ID,
       minzoom: 15,
       paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 2.5, 19, 6],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 4, 17, 6, 19, 9],
         "circle-color": "#f59e0b",
         "circle-stroke-color": "#ffffff",
         "circle-stroke-width": 1,

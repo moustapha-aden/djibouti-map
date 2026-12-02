@@ -41,6 +41,11 @@ export function listAddresses(
  * Sends a field survey (multipart, with the photo). Idempotent: the API recognises a
  * survey already received through its client_uuid and answers 200 instead of 201.
  */
+/** One address: validated ones are public; proposals only for staff and their author. */
+export function getAddress(id: number, signal?: AbortSignal): Promise<Address> {
+  return fetchJson<{ data: Address }>(`${ADDRESSES_URL}/${id}`, { signal, cache: "no-store" }).then((response) => response.data);
+}
+
 export function sendSurvey(draft: SurveyDraft): Promise<Address> {
   const form = new FormData();
   form.set("client_uuid", draft.client_uuid);

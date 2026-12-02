@@ -2,10 +2,11 @@ import type { LayerSpecification, StyleSpecification } from "@maplibre/maplibre-
 
 import type { MapDisplaySettings } from "@/types/map";
 
-import { addressingSources, addressLayers, streetLayers, type AddressingOverlay } from "./addressingLayers";
+import { addressingSources, addressLayers, streetLabelLayers, streetLayers, type AddressingOverlay } from "./addressingLayers";
 import { buildBasemapLayers } from "./basemapLayers";
 import { buildingLayers } from "./buildingLayers";
-import { geographyLayers, geographySources, type GeographyOverlay } from "./geographyLayers";
+import { hideDuplicateBaseLabels } from "./duplicateLabels";
+import { geographyLabelLayers, geographyLayers, geographySources, type GeographyOverlay } from "./geographyLayers";
 import { facilityLayers, facilitySources, type FacilityOverlay } from "./infrastructureLayers";
 import { HILLSHADE_LAYER, SKY, terrainSources, terrainSpecification } from "./terrainLayers";
 
@@ -39,6 +40,11 @@ export function composeMapStyle(
   facilities: Omit<FacilityOverlay, "visible" | "categories" | "onImagery">,
 ): StyleSpecification {
   const basemap = buildBasemapLayers(vectorStyle, settings.basemap, settings.satelliteProvider);
+  // In Djibouti-ville the platform names its streets and neighbourhoods: no base map duplicates.
+  basemap.layers = hideDuplicateBaseLabels(basemap.layers, {
+    streets: settings.addressing,
+    neighbourhoods: geography.visibleLevels.neighborhood,
+  });
   const onImagery = settings.basemap !== "standard";
 
   // Imagery already contains natural shading: hillshade only on the standard map.
@@ -60,6 +66,9 @@ export function composeMapStyle(
       ],
       isLabel,
     ),
+    // Platform names above the base map labels: they win collisions, so they stay readable.
+    ...streetLabelLayers(addressingOverlay),
+    ...geographyLabelLayers(geography, onImagery),
     // Validated addresses, then facilities on top of everything so they stay visible and clickable.
     ...addressLayers(addressingOverlay),
     ...facilityLayers(facilityOverlay),

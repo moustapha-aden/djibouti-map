@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 
+import type { Address } from "@/types/addressing";
 import type { AsyncState } from "@/types/async";
 import type { AreaDetails, AreaRef, AreaSelection, GeoLevel } from "@/types/geography";
 import type { FacilityDetails } from "@/types/infrastructure";
@@ -26,6 +27,9 @@ export interface GeographyContextValue {
   /** Selected facility (exclusive with selection). */
   selectedFacilityId: number | null;
   selectedFacility: AsyncState<FacilityDetails | null>;
+  /** Selected address / house (exclusive with the area and facility selections). */
+  selectedAddressId: number | null;
+  selectedAddress: AsyncState<Address | null>;
   /** Incremented when a request asks the map to frame the selection. */
   fitRequest: number;
   /** Incremented after every create / update / delete / import: lists and map reload. */
@@ -42,6 +46,7 @@ export interface GeographyContextValue {
 
   select: (selection: AreaSelection, options?: { fit?: boolean }) => void;
   selectFacility: (id: number, options?: { fit?: boolean }) => void;
+  selectAddress: (id: number, options?: { fit?: boolean }) => void;
   clearSelection: () => void;
   notifyDataChanged: () => void;
   setParentFilter: (level: GeoLevel, parentId: number | null) => void;

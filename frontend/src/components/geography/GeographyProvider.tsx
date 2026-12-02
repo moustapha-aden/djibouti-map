@@ -13,6 +13,7 @@ import {
   type LngLat,
 } from "@/hooks/useGeography";
 import { getArea } from "@/services/geographyService";
+import { getAddress } from "@/services/addressingService";
 import { getFacility } from "@/services/infrastructureService";
 import type { AreaDetails, AreaRef, AreaSelection, GeoLevel } from "@/types/geography";
 import type { FacilityDetails } from "@/types/infrastructure";
@@ -40,6 +41,7 @@ const INITIAL_PARENT_FILTERS: Record<GeoLevel, number | null | undefined> = {
 export function GeographyProvider({ children, onSelect, onNavigate }: GeographyProviderProps) {
   const [selection, setSelection] = useState<AreaSelection | null>(null);
   const [selectedFacilityId, setSelectedFacilityId] = useState<number | null>(null);
+  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
   const [fitRequest, setFitRequest] = useState(0);
   const [dataVersion, setDataVersion] = useState(0);
   const [parentFilters, setParentFilters] = useState(INITIAL_PARENT_FILTERS);
@@ -62,10 +64,16 @@ export function GeographyProvider({ children, onSelect, onNavigate }: GeographyP
   // Refreshed after each change so the panel and the map framing stay accurate.
   const { state: selectedArea } = useAsync(areaLoader, dataVersion);
   const { state: selectedFacility } = useAsync(facilityLoader, dataVersion);
+  const addressLoader = useCallback(
+    (signal: AbortSignal) => (selectedAddressId !== null ? getAddress(selectedAddressId, signal) : Promise.resolve(null)),
+    [selectedAddressId],
+  );
+  const { state: selectedAddress } = useAsync(addressLoader, dataVersion);
 
   const select = useCallback(
     (next: AreaSelection, options?: { fit?: boolean }) => {
       setSelectedFacilityId(null);
+      setSelectedAddressId(null);
       setSelection((current) => (current?.level === next.level && current.id === next.id ? current : next));
       if (options?.fit ?? true) setFitRequest((value) => value + 1);
       onSelect?.();
@@ -76,7 +84,19 @@ export function GeographyProvider({ children, onSelect, onNavigate }: GeographyP
   const selectFacility = useCallback(
     (id: number, options?: { fit?: boolean }) => {
       setSelection(null);
+      setSelectedAddressId(null);
       setSelectedFacilityId(id);
+      if (options?.fit ?? true) setFitRequest((value) => value + 1);
+      onSelect?.();
+    },
+    [onSelect],
+  );
+
+  const selectAddress = useCallback(
+    (id: number, options?: { fit?: boolean }) => {
+      setSelection(null);
+      setSelectedFacilityId(null);
+      setSelectedAddressId(id);
       if (options?.fit ?? true) setFitRequest((value) => value + 1);
       onSelect?.();
     },
@@ -86,6 +106,7 @@ export function GeographyProvider({ children, onSelect, onNavigate }: GeographyP
   const clearSelection = useCallback(() => {
     setSelection(null);
     setSelectedFacilityId(null);
+    setSelectedAddressId(null);
   }, []);
   const notifyDataChanged = useCallback(() => setDataVersion((value) => value + 1), []);
 
@@ -155,6 +176,8 @@ export function GeographyProvider({ children, onSelect, onNavigate }: GeographyP
       selectedArea,
       selectedFacilityId,
       selectedFacility,
+      selectedAddressId,
+      selectedAddress,
       fitRequest,
       dataVersion,
       parentFilters,
@@ -166,6 +189,7 @@ export function GeographyProvider({ children, onSelect, onNavigate }: GeographyP
       setDrawing,
       select,
       selectFacility,
+      selectAddress,
       clearSelection,
       notifyDataChanged,
       setParentFilter,
@@ -183,6 +207,8 @@ export function GeographyProvider({ children, onSelect, onNavigate }: GeographyP
       selectedArea,
       selectedFacilityId,
       selectedFacility,
+      selectedAddressId,
+      selectedAddress,
       fitRequest,
       dataVersion,
       parentFilters,
@@ -192,6 +218,7 @@ export function GeographyProvider({ children, onSelect, onNavigate }: GeographyP
       isDrawing,
       select,
       selectFacility,
+      selectAddress,
       clearSelection,
       notifyDataChanged,
       setParentFilter,
