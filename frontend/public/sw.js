@@ -1,6 +1,6 @@
 /*
  * Djibouti Map — service worker of the pages used in the field, registered twice:
- * scope "/terrain" (address survey) and scope "/patrimoine/espace" (contest participants).
+ * scope "/terrain" (address survey) and scope "/concours/participant" (contest participants).
  * It only makes those pages open without network:
  * - the pages of its scope: network first, cached copy when offline;
  * - the page's scripts and styles (/_next/static, content-hashed): cache first.
@@ -9,7 +9,7 @@
 const CACHE = "dm-terrain-v2";
 const SCOPE = new URL(self.registration.scope).pathname.replace(/\/$/, "");
 /** Pages kept for offline use, per registration. */
-const PAGES = SCOPE === "/patrimoine/espace" ? [SCOPE, `${SCOPE}/photo`, `${SCOPE}/envois`] : [SCOPE];
+const PAGES = SCOPE === "/concours/participant" ? [SCOPE, `${SCOPE}/photo`, `${SCOPE}/envois`] : [SCOPE];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

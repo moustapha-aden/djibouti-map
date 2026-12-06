@@ -16,7 +16,7 @@ export interface ParticipantContextValue {
 
 export const ParticipantContext = createContext<ParticipantContextValue | null>(null);
 
-/** Profile of the logged-in participant, inside /patrimoine/espace. */
+/** Profile of the logged-in participant, inside /concours/participant. */
 export function useParticipant(): ParticipantContextValue {
   const value = useContext(ParticipantContext);
   if (!value) throw new Error("useParticipant must be used inside <ParticipantShell>.");

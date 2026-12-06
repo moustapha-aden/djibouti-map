@@ -1,43 +1,37 @@
 import { Landmark, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 
 import { HeroSlideshow } from "@/components/contest/HeroSlideshow";
-import { CONTEST_CATEGORIES, CONTEST_LOGIN_PATH, CONTEST_STEPS } from "@/config/contest";
+import { ParticipationSteps } from "@/components/contest/ParticipationSteps";
+import { Reveal } from "@/components/contest/Reveal";
+import { CONTEST_CATEGORIES, CONTEST_LOGIN_PATH } from "@/config/contest";
 import { CITY_PHOTOS, GALLERY } from "@/config/contestPhotos";
 import { cn } from "@/lib/cn";
+
+/** Delay of a .heritage-reveal element after its section appears. */
+const delay = (ms: number) => ({ "--reveal-delay": `${ms}ms` }) as CSSProperties;
 
 export default function ContestHomePage() {
   return (
     <>
       <HeroSlideshow />
 
-      <section aria-labelledby="steps-title" className="mx-auto max-w-6xl px-4 py-16">
-        <h2 id="steps-title" className="text-2xl font-bold">
-          Comment participer
-        </h2>
-        <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {CONTEST_STEPS.map((step, index) => (
-            <li key={step.title} className="rounded-xl border border-heritage-sand bg-white p-5 shadow-sm">
-              <span className="flex size-8 items-center justify-center rounded-full bg-heritage-sky-deep text-sm font-bold text-white">{index + 1}</span>
-              <h3 className="mt-3 font-semibold">{step.title}</h3>
-              <p className="mt-1 text-sm text-heritage-ink/70">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <ParticipationSteps />
 
       <section id="villes" aria-labelledby="cities-title" className="scroll-mt-4 bg-white py-16">
-        <div className="mx-auto max-w-6xl px-4">
-          <h2 id="cities-title" className="text-2xl font-bold">
+        <Reveal className="mx-auto max-w-6xl px-4" threshold={0.1}>
+          <h2 id="cities-title" className="heritage-reveal text-2xl font-bold">
             Six villes, six histoires
           </h2>
-          <p className="mt-2 text-heritage-ink/70">Chaque ville est découpée en secteurs à photographier.</p>
+          <p className="heritage-reveal mt-2 text-heritage-ink/70" style={delay(80)}>Chaque ville est découpée en secteurs à photographier.</p>
           <ul className="mt-8 grid auto-rows-[11rem] grid-cols-2 gap-4 sm:auto-rows-[13rem] md:grid-cols-4">
             {CITY_PHOTOS.map((photo, index) => (
               <li
                 key={photo.city}
-                className={cn("group relative overflow-hidden rounded-xl bg-heritage-sand", index === 0 && "col-span-2 row-span-2")}
+                className={cn("heritage-reveal group relative overflow-hidden rounded-xl bg-heritage-sand", index === 0 && "col-span-2 row-span-2")}
+                style={delay(150 + index * 110)}
               >
                 <Image
                   src={photo.src}
@@ -55,17 +49,21 @@ export default function ContestHomePage() {
               </li>
             ))}
           </ul>
-        </div>
+        </Reveal>
       </section>
 
-      <section aria-labelledby="categories-title" className="mx-auto max-w-6xl px-4 py-16">
-        <h2 id="categories-title" className="text-2xl font-bold">
+      <Reveal as="section" aria-labelledby="categories-title" className="mx-auto max-w-6xl px-4 py-16" threshold={0.15}>
+        <h2 id="categories-title" className="heritage-reveal text-2xl font-bold">
           Ce que tu peux photographier
         </h2>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {CONTEST_CATEGORIES.map((category) => (
-            <li key={category.id} className="flex gap-3 rounded-xl border border-heritage-sand bg-white p-5">
-              <Landmark className="mt-0.5 size-5 shrink-0 text-heritage-red" aria-hidden />
+          {CONTEST_CATEGORIES.map((category, index) => (
+            <li
+              key={category.id}
+              className="heritage-reveal group flex gap-3 rounded-xl border border-heritage-sand bg-white p-5 transition-shadow duration-300 hover:border-heritage-red/40 hover:shadow-md"
+              style={delay(120 + index * 90)}
+            >
+              <Landmark className="mt-0.5 size-5 shrink-0 text-heritage-red transition-transform duration-300 motion-safe:group-hover:scale-125" aria-hidden />
               <div>
                 <h3 className="font-semibold">{category.label}</h3>
                 <p className="mt-1 text-sm text-heritage-ink/70">{category.description}</p>
@@ -73,22 +71,22 @@ export default function ContestHomePage() {
             </li>
           ))}
         </ul>
-      </section>
+      </Reveal>
 
       <section aria-labelledby="gallery-title" className="bg-white py-16">
-        <div className="mx-auto max-w-6xl px-4">
-          <h2 id="gallery-title" className="text-2xl font-bold">
+        <Reveal className="mx-auto max-w-6xl px-4" threshold={0.1}>
+          <h2 id="gallery-title" className="heritage-reveal text-2xl font-bold">
             Djibouti en images
           </h2>
           {/* Small files: shown at their real size, never stretched. */}
           <ul className="mt-8 flex flex-wrap justify-center gap-4">
-            {GALLERY.map((photo) => (
-              <li key={photo.src} className="overflow-hidden rounded-lg shadow-sm">
+            {GALLERY.map((photo, index) => (
+              <li key={photo.src} className="heritage-reveal overflow-hidden rounded-lg shadow-sm" style={delay(120 + index * 120)}>
                 <Image src={photo.src} alt={photo.label} width={photo.width} height={photo.height} loading="lazy" className="block h-auto max-w-full" />
               </li>
             ))}
           </ul>
-        </div>
+        </Reveal>
       </section>
 
       <section aria-labelledby="final-title" className="heritage-final-band relative overflow-hidden text-white">

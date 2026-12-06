@@ -3,12 +3,12 @@ export const CONTEST_NAME = "Ma ville, mon patrimoine";
 
 export const CONTEST_TAGLINE = "Concours photo national · 50 ans de l'Indépendance";
 
-export const CONTEST_BASE_PATH = "/patrimoine";
+export const CONTEST_BASE_PATH = "/concours";
 
 /** Participant pages: SMS login, registration form, own space. */
-export const CONTEST_LOGIN_PATH = "/patrimoine/connexion";
-export const CONTEST_REGISTRATION_PATH = "/patrimoine/inscription";
-export const CONTEST_SPACE_PATH = "/patrimoine/espace";
+export const CONTEST_LOGIN_PATH = "/concours/login";
+export const CONTEST_REGISTRATION_PATH = "/concours/inscription";
+export const CONTEST_SPACE_PATH = "/concours/participant";
 
 /** Organisers and technical partner, as given in the contest brief. */
 export const CONTEST_ORGANIZERS = "le MENFOP et le ministère de la Jeunesse";

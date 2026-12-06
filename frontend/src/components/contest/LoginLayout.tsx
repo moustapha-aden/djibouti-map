@@ -1,8 +1,8 @@
-import { Camera } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { AppLogo } from "@/components/ui/AppLogo";
 import { CONTEST_BASE_PATH, CONTEST_NAME } from "@/config/contest";
 import { LOGIN_BG } from "@/config/contestPhotos";
 import { cn } from "@/lib/cn";
@@ -49,8 +49,9 @@ export function LoginLayout({ title, subtitle, wide = false, children }: LoginLa
 
       <div className={cn("w-full rounded-2xl border border-white/70 p-6 text-white sm:p-8", wide ? "max-w-[580px]" : "max-w-[420px]")}>
         <Link href={CONTEST_BASE_PATH} className="flex items-center gap-2 font-semibold heritage-text-shadow">
-          <span className="flex size-9 items-center justify-center rounded-full bg-heritage-green">
-            <Camera className="size-5" aria-hidden />
+          {/* White disc: the logo's dark-blue outline stays readable on the photo. */}
+          <span className="flex size-11 items-center justify-center rounded-full bg-white shadow-md">
+            <AppLogo variant="icon" height={34} />
           </span>
           {CONTEST_NAME}
         </Link>

@@ -8,7 +8,7 @@ use App\Modules\ContestCore\Services\Sms\SmsSender;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Public configuration of the contest, read by the /patrimoine pages.
+ * Public configuration of the contest, read by the /concours pages.
  */
 class ContestConfigController extends Controller
 {

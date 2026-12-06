@@ -1,10 +1,11 @@
 "use client";
 
-import { Camera, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { AppLogo } from "@/components/ui/AppLogo";
 import { CONTEST_LOGIN_PATH, CONTEST_NAME, CONTEST_REGISTRATION_PATH, CONTEST_SPACE_PATH } from "@/config/contest";
 import { useAuth } from "@/hooks/useAuth";
 import { ParticipantContext, type ParticipantContextValue } from "@/hooks/useParticipant";
@@ -123,9 +124,7 @@ export function ParticipantShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-40 border-b border-heritage-sand bg-heritage-paper/95">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5">
           <Link href={CONTEST_SPACE_PATH} className="flex shrink-0 items-center gap-2 font-semibold">
-            <span className="flex size-8 items-center justify-center rounded-full bg-heritage-green text-white">
-              <Camera className="size-4" aria-hidden />
-            </span>
+            <AppLogo variant="icon" height={34} />
             <span className="hidden sm:inline">{CONTEST_NAME}</span>
           </Link>
           <nav aria-label="Mon espace" className="flex flex-1 gap-1 overflow-x-auto text-sm">

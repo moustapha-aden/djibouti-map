@@ -13,7 +13,7 @@
   --color-warning: #e0a63a;
   --color-danger: #e5534b;
 
-  /* Contest « Ma ville, mon patrimoine » (/patrimoine): colours of the flag, light paper
+  /* Contest « Ma ville, mon patrimoine » (/concours): colours of the flag, light paper
      background whatever the theme of the map site. */
   --color-heritage-sky: #6ab2e7;
   --color-heritage-sky-deep: #1f6fa8;
@@ -125,6 +125,132 @@ body {
   animation: heritage-flash 450ms ease-out forwards;
 }
 
+/* Scroll reveal (components/contest/Reveal.tsx): children with .heritage-reveal rise and fade in,
+   each after its own --reveal-delay, once the scope gets data-visible="true". */
+.heritage-reveal {
+  opacity: 0;
+  transform: translateY(32px) scale(0.97);
+  transition:
+    opacity 0.7s ease-out,
+    transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.heritage-reveal-scope[data-visible="true"] .heritage-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+/* « Comment participer »: soft flag-coloured glow behind the section. */
+.heritage-steps-glow {
+  background:
+    radial-gradient(40rem 18rem at 10% 20%, rgb(106 178 231 / 0.18), transparent 70%),
+    radial-gradient(36rem 16rem at 90% 80%, rgb(18 173 43 / 0.12), transparent 70%);
+}
+
+/* Line between the steps, drawn from left to right after the first cards. */
+.heritage-steps-line {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.6s cubic-bezier(0.65, 0, 0.35, 1) 0.5s;
+}
+
+.heritage-reveal-scope[data-visible="true"] .heritage-steps-line {
+  transform: scaleX(1);
+}
+
+/* Step icon in the step's colour, with a halo that pulses once the steps are shown. */
+.heritage-step-icon {
+  background: var(--step-accent);
+  transition: transform 0.3s ease;
+}
+
+.heritage-step-icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 9999px;
+  background: var(--step-accent);
+  opacity: 0;
+}
+
+.heritage-reveal-scope[data-visible="true"] .heritage-step-icon::before {
+  animation: heritage-pulse 2.4s ease-out infinite;
+  animation-delay: calc(var(--reveal-delay, 0ms) + 0.6s);
+}
+
+@keyframes heritage-pulse {
+  0% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+/* Card rising under the pointer, with a light sweep and a coloured top edge. */
+.heritage-step-body {
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.35s ease,
+    border-color 0.35s ease;
+}
+
+.heritage-step-body::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--step-accent);
+  transform: scaleX(0);
+  transition: transform 0.4s ease;
+}
+
+.heritage-step-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.7) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.heritage-step-card:hover .heritage-step-body,
+.heritage-step-card:focus-within .heritage-step-body {
+  transform: translateY(-6px);
+  border-color: var(--step-accent);
+  box-shadow: 0 18px 40px -18px rgb(23 34 44 / 0.35);
+}
+
+.heritage-step-card:hover .heritage-step-body::before {
+  transform: scaleX(1);
+}
+
+.heritage-step-card:hover .heritage-step-body::after {
+  transform: translateX(120%);
+  transition: transform 0.8s ease;
+}
+
+.heritage-step-card:hover .heritage-step-icon {
+  transform: translateY(-4px);
+}
+
+/* Without JavaScript the content must stay visible. */
+@media (scripting: none) {
+  .heritage-reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .heritage-steps-line {
+    transform: none;
+  }
+}
+
 /* Readable white text on a photo without any card background or blur. */
 .heritage-text-shadow {
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.75), 0 0 18px rgb(0 0 0 / 0.45);
@@ -147,7 +273,19 @@ body {
 
   .heritage-slide[data-active="true"] img,
   .heritage-rise,
-  .heritage-halo {
-    animation: none;
+  .heritage-halo,
+  .heritage-step-icon::before {
+    animation: none !important;
+  }
+
+  .heritage-reveal,
+  .heritage-steps-line,
+  .heritage-step-body,
+  .heritage-step-body::before,
+  .heritage-step-body::after,
+  .heritage-step-icon {
+    opacity: 1;
+    transform: none !important;
+    transition: none !important;
   }
 }

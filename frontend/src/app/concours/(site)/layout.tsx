@@ -2,7 +2,7 @@ import { ContestFooter } from "@/components/contest/ContestFooter";
 import { ContestHeader } from "@/components/contest/ContestHeader";
 
 /** Public pages of the contest: site header and footer (flag, photo credits). */
-export default function ContestSiteLayout({ children }: LayoutProps<"/patrimoine">) {
+export default function ContestSiteLayout({ children }: LayoutProps<"/concours">) {
   return (
     <>
       <ContestHeader />

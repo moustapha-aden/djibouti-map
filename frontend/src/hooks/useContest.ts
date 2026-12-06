@@ -15,7 +15,7 @@ export interface ContestContextValue {
 
 export const ContestContext = createContext<ContestContextValue | null>(null);
 
-/** Configuration of the contest and the simulated SMS banner of the /patrimoine pages. */
+/** Configuration of the contest and the simulated SMS banner of the /concours pages. */
 export function useContest(): ContestContextValue {
   const value = useContext(ContestContext);
   if (!value) throw new Error("useContest must be used inside <ContestProvider>.");

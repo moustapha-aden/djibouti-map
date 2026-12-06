@@ -4,6 +4,6 @@ import { ParticipantShell } from "@/components/contest/participant/ParticipantSh
 
 export const metadata: Metadata = { title: "Mon espace" };
 
-export default function ParticipantSpaceLayout({ children }: LayoutProps<"/patrimoine/espace">) {
+export default function ParticipantSpaceLayout({ children }: LayoutProps<"/concours/participant">) {
   return <ParticipantShell>{children}</ParticipantShell>;
 }

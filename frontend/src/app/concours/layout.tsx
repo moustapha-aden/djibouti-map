@@ -22,7 +22,7 @@ export const viewport: Viewport = {
  * Route groups: (site) public pages with the site header, (forms) login and registration on the
  * full-screen photo, espace = participant space.
  */
-export default function ContestLayout({ children }: LayoutProps<"/patrimoine">) {
+export default function ContestLayout({ children }: LayoutProps<"/concours">) {
   return (
     <ContestProvider>
       <div className="flex h-dvh flex-col overflow-y-auto bg-heritage-paper text-heritage-ink">
