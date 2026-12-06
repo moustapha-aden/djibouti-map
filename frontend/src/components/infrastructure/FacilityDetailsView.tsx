@@ -2,6 +2,7 @@ import { Crosshair, Pencil, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { DataStatusBadge } from "@/components/geography/AreaBadges";
+import { DirectionsPanel } from "@/components/map/DirectionsPanel";
 import { Button } from "@/components/ui/Button";
 import { GEO_LEVELS } from "@/config/geography";
 import { UNNAMED_FACILITY } from "@/config/infrastructure";
@@ -140,6 +141,7 @@ export function FacilityDetailsView({ facility }: { facility: FacilityDetails })
         <Button icon={Crosshair} onClick={() => selectFacility(facility.id, { fit: true })}>
           Centrer
         </Button>
+        <DirectionsPanel destination={facility.location} name={facility.name ?? "cet équipement"} />
         {editable && (
           <>
             <Button icon={Pencil} onClick={() => openFacilityForm({ mode: "edit", id: facility.id })}>

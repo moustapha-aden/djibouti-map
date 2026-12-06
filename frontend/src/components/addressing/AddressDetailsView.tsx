@@ -2,6 +2,7 @@
 
 import { Crosshair, MapPin } from "lucide-react";
 
+import { DirectionsPanel } from "@/components/map/DirectionsPanel";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { GEO_LEVELS } from "@/config/geography";
@@ -65,9 +66,12 @@ export function AddressDetailsView({ address }: { address: Address }) {
         {address.validated_at && <Detail label="Validée le">{new Date(address.validated_at).toLocaleDateString("fr-FR")}</Detail>}
       </dl>
 
-      <Button icon={Crosshair} onClick={() => selectAddress(address.id, { fit: true })}>
-        Centrer
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button icon={Crosshair} onClick={() => selectAddress(address.id, { fit: true })}>
+          Centrer
+        </Button>
+        <DirectionsPanel destination={address.location} name={address.label ?? "cette adresse"} />
+      </div>
     </div>
   );
 }

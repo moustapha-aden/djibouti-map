@@ -27,7 +27,9 @@ setWorkerUrl(`${MAPLIBRE_WORKER_PATH}?v=${getVersion()}`);
 const BASEMAP_UNAVAILABLE = "Le fond cartographique n'a pas pu être chargé.";
 
 /** Prefix of the sources and layers created by the boundary drawing tool (terra-draw). */
-const DRAWING_PREFIX = "td-";
+/** Layers added at runtime that survive base map changes: drawing (terra-draw) and route. */
+const KEPT_PREFIXES = ["td-", "dm-route", "dm-me"];
+const isKept = (id: string) => KEPT_PREFIXES.some((prefix) => id.startsWith(prefix));
 
 const SOURCE_LABELS: Record<string, string> = {
   [VECTOR_SOURCE_ID]: "Fond vectoriel OpenStreetMap",
@@ -140,11 +142,11 @@ export function MapView({ style }: MapViewProps) {
     appliedStyleRef.current = style;
     map.setStyle(style, {
       diff: true,
-      // A boundary being drawn (terra-draw, "td-" sources and layers) survives style changes.
+      // A boundary being drawn (terra-draw, "td-") and a route ("dm-route") survive style changes.
       transformStyle: (previous, next) => {
         if (!previous) return next;
-        const drawingSources = Object.fromEntries(Object.entries(previous.sources).filter(([id]) => id.startsWith(DRAWING_PREFIX)));
-        const drawingLayers = previous.layers.filter((layer) => layer.id.startsWith(DRAWING_PREFIX));
+        const drawingSources = Object.fromEntries(Object.entries(previous.sources).filter(([id]) => isKept(id)));
+        const drawingLayers = previous.layers.filter((layer) => isKept(layer.id));
         return drawingLayers.length === 0 ? next : { ...next, sources: { ...next.sources, ...drawingSources }, layers: [...next.layers, ...drawingLayers] };
       },
     });

@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { AddressDetailsView } from "@/components/addressing/AddressDetailsView";
 import { FacilityDetailsView } from "@/components/infrastructure/FacilityDetailsView";
+import { DirectionsPanel } from "@/components/map/DirectionsPanel";
 import { Button } from "@/components/ui/Button";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { GEO_LEVELS } from "@/config/geography";
@@ -111,6 +112,16 @@ function AreaDetailsView({ area }: { area: AreaDetails }) {
           <Button icon={Crosshair} onClick={() => select({ level: area.level, id: area.id }, { fit: true })}>
             Centrer
           </Button>
+        )}
+        {area.level === "neighborhood" && (area.label_point || area.bbox) && (
+          <DirectionsPanel
+            name={area.name}
+            destination={
+              area.label_point
+                ? { longitude: area.label_point[0], latitude: area.label_point[1] }
+                : { longitude: (area.bbox![0] + area.bbox![2]) / 2, latitude: (area.bbox![1] + area.bbox![3]) / 2 }
+            }
+          />
         )}
         {editable && (
           <Button icon={Pencil} onClick={() => openForm({ level: area.level, mode: "edit", id: area.id })}>
