@@ -1,9 +1,14 @@
-import { FileUp } from "lucide-react";
+import { FileUp, PenLine } from "lucide-react";
 import { useId, useState } from "react";
 
 import { countVertices, extractAreaGeometry } from "@/lib/geojson";
 import { cn } from "@/lib/cn";
 import type { AreaGeometry } from "@/types/geography";
+
+import { BoundaryDrawingTool } from "./BoundaryDrawingTool";
+
+/** Label of a geometry drawn by hand on the map (instead of a file name). */
+export const DRAWN_GEOMETRY = "Contour dessiné sur la carte";
 
 export type GeometryChange =
   | { mode: "keep" }
@@ -15,26 +20,37 @@ interface GeometryInputProps {
   onChange: (change: GeometryChange) => void;
   /** Whether the area already has a geometry (edit mode). */
   hasExisting: boolean;
+  /** Existing boundary, offered for editing in the drawing tool. */
+  existingGeometry?: AreaGeometry | null;
+  /** Colour of the level, used for the drawing. */
+  color: string;
   errors?: string[];
 }
 
-/** Geometry from a GeoJSON file (no drawing: boundaries must come from a verified source). */
-export function GeometryInput({ value, onChange, hasExisting, errors }: GeometryInputProps) {
+type Choice = "keep" | "file" | "draw" | "remove";
+
+/**
+ * Geometry from a GeoJSON file or drawn by hand on the map (field knowledge), never copied
+ * from a third-party map. The API validates it again (PostGIS topology, Djibouti envelope).
+ */
+export function GeometryInput({ value, onChange, hasExisting, existingGeometry, color, errors }: GeometryInputProps) {
   const inputId = useId();
   const [fileError, setFileError] = useState<string | null>(null);
-  const [choosing, setChoosing] = useState(false);
-  const showFilePicker = choosing || value.mode === "set";
+  const [choice, setChoice] = useState<Choice>(value.mode === "set" ? (value.fileName === DRAWN_GEOMETRY ? "draw" : "file") : value.mode);
+  const [drawing, setDrawingOpen] = useState(false);
 
-  const options = hasExisting
-    ? ([
+  const options: readonly (readonly [Choice, string])[] = hasExisting
+    ? [
         ["keep", "Conserver"],
-        ["set", "Remplacer"],
+        ["draw", "Redessiner"],
+        ["file", "Fichier GeoJSON"],
         ["remove", "Supprimer"],
-      ] as const)
-    : ([
+      ]
+    : [
         ["keep", "Aucune pour l'instant"],
-        ["set", "Fichier GeoJSON"],
-      ] as const);
+        ["draw", "Dessiner sur la carte"],
+        ["file", "Fichier GeoJSON"],
+      ];
 
   const handleFile = async (file: File | undefined) => {
     setFileError(null);
@@ -48,16 +64,14 @@ export function GeometryInput({ value, onChange, hasExisting, errors }: Geometry
     }
   };
 
-  const selectMode = (mode: GeometryChange["mode"]) => {
+  const select = (next: Choice) => {
     setFileError(null);
-    if (mode === "set") setChoosing(true);
-    else {
-      setChoosing(false);
-      onChange({ mode });
-    }
+    setChoice(next);
+    setDrawingOpen(next === "draw" && !(value.mode === "set" && value.fileName === DRAWN_GEOMETRY));
+    if (next === "keep" || next === "remove") onChange({ mode: next });
   };
 
-  const activeMode = showFilePicker ? "set" : value.mode;
+  const drawnValue = value.mode === "set" && value.fileName === DRAWN_GEOMETRY ? value.geometry : null;
   const messages = [...(fileError ? [fileError] : []), ...(errors ?? [])];
 
   return (
@@ -69,11 +83,11 @@ export function GeometryInput({ value, onChange, hasExisting, errors }: Geometry
             key={mode}
             type="button"
             role="radio"
-            aria-checked={activeMode === mode}
-            onClick={() => selectMode(mode)}
+            aria-checked={choice === mode}
+            onClick={() => select(mode)}
             className={cn(
               "rounded-md border px-2.5 py-1 text-xs transition-colors",
-              activeMode === mode ? "border-accent/60 bg-accent/10 text-accent" : "border-border text-muted hover:bg-surface-hover",
+              choice === mode ? "border-accent/60 bg-accent/10 text-accent" : "border-border text-muted hover:bg-surface-hover",
             )}
           >
             {label}
@@ -81,16 +95,48 @@ export function GeometryInput({ value, onChange, hasExisting, errors }: Geometry
         ))}
       </div>
 
-      {showFilePicker && (
+      {choice === "draw" &&
+        (drawing ? (
+          <BoundaryDrawingTool
+            initial={drawnValue ?? existingGeometry ?? null}
+            color={color}
+            onDone={(geometry) => {
+              onChange({ mode: "set", geometry, fileName: DRAWN_GEOMETRY });
+              setDrawingOpen(false);
+            }}
+            onCancel={() => {
+              setDrawingOpen(false);
+              if (!drawnValue) {
+                setChoice("keep");
+                onChange({ mode: "keep" });
+              }
+            }}
+          />
+        ) : (
+          drawnValue && (
+            <div className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-xs">
+              <span className="flex items-center gap-2 text-muted">
+                <PenLine className="size-4 shrink-0" aria-hidden />
+                <span>
+                  <span className="text-foreground">{DRAWN_GEOMETRY}</span> — {drawnValue.type}, {countVertices(drawnValue)} sommets
+                </span>
+              </span>
+              <button type="button" onClick={() => setDrawingOpen(true)} className="shrink-0 text-accent hover:underline">
+                Modifier
+              </button>
+            </div>
+          )
+        ))}
+
+      {choice === "file" && (
         <label
           htmlFor={inputId}
           className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted hover:border-accent/60"
         >
           <FileUp className="size-4 shrink-0" aria-hidden />
-          {value.mode === "set" ? (
+          {value.mode === "set" && value.fileName !== DRAWN_GEOMETRY ? (
             <span>
-              <span className="text-foreground">{value.fileName}</span> — {value.geometry.type},{" "}
-              {countVertices(value.geometry)} sommets
+              <span className="text-foreground">{value.fileName}</span> — {value.geometry.type}, {countVertices(value.geometry)} sommets
             </span>
           ) : (
             <span>Choisir un fichier .geojson (Polygon ou MultiPolygon)</span>

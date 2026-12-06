@@ -18,6 +18,8 @@ const PREFIX = "dm-geo-";
 
 export const geographySourceId = (level: GeoLevel) => `${PREFIX}${level}`;
 export const geographyFillLayerId = (level: GeoLevel) => `${PREFIX}${level}-fill`;
+/** Areas known only by their position (no boundary yet): a dot with the name. */
+export const geographyPointLayerId = (level: GeoLevel) => `${PREFIX}${level}-point`;
 export const isGeographySource = (sourceId: string) => sourceId.startsWith(PREFIX);
 
 const LINE_STYLE: Record<GeoLevel, { width: number; dash?: number[] }> = {
@@ -35,7 +37,8 @@ export function geographySources(overlay: GeographyOverlay): Record<string, Sour
         type: "geojson",
         data: geojsonUrl(level, overlay.dataVersion),
         promoteId: "id",
-        attribution: "Limites administratives : base Djibouti Map (voir statut de chaque entité)",
+        attribution:
+          "Limites administratives (statut « importée », approximatives) : régions Natural Earth ; communes : districts FEWS NET / OCHA 2020, CC BY 3.0 IGO — via geoBoundaries",
       } satisfies SourceSpecification,
     ]),
   );
@@ -70,6 +73,19 @@ export function geographyLayers(overlay: GeographyOverlay): LayerSpecification[]
         },
       },
       {
+        id: geographyPointLayerId(level),
+        type: "circle",
+        source,
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: {
+          "circle-radius": ["case", ["==", ["get", "id"], selectedId], 8, 5],
+          "circle-color": color,
+          "circle-opacity": 0.85,
+          "circle-stroke-color": "#ffffff",
+          "circle-stroke-width": ["case", ["==", ["get", "id"], selectedId], 3, 1.5],
+        },
+      },
+      {
         id: `${PREFIX}${level}-selected`,
         type: "line",
         source,
@@ -78,5 +94,43 @@ export function geographyLayers(overlay: GeographyOverlay): LayerSpecification[]
         paint: { "line-color": "#ffffff", "line-width": line.width + 2.5 },
       },
     ];
+  });
+}
+
+/** Name labels: communes at medium zoom, neighbourhoods closer (regions are named by the base map). */
+const LABEL_STYLE: Partial<Record<GeoLevel, { minzoom: number; maxzoom: number; size: unknown; dark: string }>> = {
+  district: { minzoom: 10.5, maxzoom: 14, size: ["interpolate", ["linear"], ["zoom"], 10.5, 12, 13, 15], dark: "#4c1d95" },
+  neighborhood: { minzoom: 12.5, maxzoom: 24, size: ["interpolate", ["linear"], ["zoom"], 12.5, 11, 15, 13.5, 18, 16], dark: "#064e3b" },
+};
+
+/**
+ * Names of communes and neighbourhoods, ABOVE the base map labels (they win collisions):
+ * bold capitals with a thick halo, light on imagery. Points (position only) get the name
+ * under the dot; areas with a boundary get it at their centre.
+ */
+export function geographyLabelLayers(overlay: GeographyOverlay, onImagery: boolean): LayerSpecification[] {
+  return DRAW_ORDER.filter((level) => overlay.visibleLevels[level] && LABEL_STYLE[level]).map((level): LayerSpecification => {
+    const style = LABEL_STYLE[level]!;
+    return {
+      id: `${PREFIX}${level}-label`,
+      type: "symbol",
+      source: geographySourceId(level),
+      minzoom: style.minzoom,
+      maxzoom: style.maxzoom,
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": style.size as number,
+        "text-transform": "uppercase",
+        "text-letter-spacing": 0.06,
+        "text-max-width": 8,
+        "text-offset": ["case", ["==", ["geometry-type"], "Point"], ["literal", [0, 1.2]], ["literal", [0, 0]]],
+        "text-anchor": ["case", ["==", ["geometry-type"], "Point"], "top", "center"],
+        "symbol-sort-key": ["case", ["==", ["geometry-type"], "Point"], 1, 0],
+      },
+      paint: onImagery
+        ? { "text-color": "#ffffff", "text-halo-color": "rgba(0, 0, 0, 0.9)", "text-halo-width": 2.2 }
+        : { "text-color": style.dark, "text-halo-color": "#ffffff", "text-halo-width": 2.4 },
+    };
   });
 }

@@ -41,7 +41,7 @@ enum GeoLevel: string
     {
         return match ($this) {
             self::Region => 'région',
-            self::District => 'district',
+            self::District => 'commune',
             self::Neighborhood => 'quartier',
         };
     }

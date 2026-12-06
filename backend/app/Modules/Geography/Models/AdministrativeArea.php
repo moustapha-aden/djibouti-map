@@ -29,6 +29,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property float|null $bbox_east
  * @property float|null $bbox_north
  * @property float|null $parent_coverage
+ * @property float|null $label_lon
+ * @property float|null $label_lat
  */
 abstract class AdministrativeArea extends Model
 {
@@ -52,6 +54,8 @@ abstract class AdministrativeArea extends Model
             'bbox_east' => 'float',
             'bbox_north' => 'float',
             'parent_coverage' => 'float',
+            'label_lon' => 'float',
+            'label_lat' => 'float',
         ];
     }
 
@@ -87,7 +91,8 @@ abstract class AdministrativeArea extends Model
             "ST_AsGeoJSON({$geometry}, 7) AS geometry_geojson,
              ST_Area({$geometry}::geography) / 1000000 AS area_km2,
              ST_XMin({$geometry}) AS bbox_west, ST_YMin({$geometry}) AS bbox_south,
-             ST_XMax({$geometry}) AS bbox_east, ST_YMax({$geometry}) AS bbox_north"
+             ST_XMax({$geometry}) AS bbox_east, ST_YMax({$geometry}) AS bbox_north,
+             ST_X({$table}.label_point) AS label_lon, ST_Y({$table}.label_point) AS label_lat"
         );
 
         $level = static::level();

@@ -1,3 +1,8 @@
+import { AddressingPanel } from "@/components/addressing/AddressingPanel";
+import { AuditLogPanel } from "@/components/admin/AuditLogPanel";
+import { UserAdminPanel } from "@/components/admin/UserAdminPanel";
+import { AccountPanel } from "@/components/auth/AccountPanel";
+import { RequirePermission } from "@/components/auth/RequirePermission";
 import { OverviewPanel } from "@/components/dashboard/OverviewPanel";
 import { GeographyExplorer } from "@/components/geography/GeographyExplorer";
 import { InfrastructureExplorer } from "@/components/infrastructure/InfrastructureExplorer";
@@ -30,6 +35,22 @@ export function SectionPanel({ section, backend, onReloadBackend, onClose }: Sec
         {section === "infrastructure" && <InfrastructureExplorer />}
         {section === "layers" && <LayerControl />}
         {section === "settings" && <SettingsPanel backend={backend} onReloadBackend={onReloadBackend} />}
+        {section === "account" && <AccountPanel />}
+        {section === "addressing" && (
+          <RequirePermission permission="collect_addresses">
+            <AddressingPanel />
+          </RequirePermission>
+        )}
+        {section === "users" && (
+          <RequirePermission permission="manage_users">
+            <UserAdminPanel />
+          </RequirePermission>
+        )}
+        {section === "activity" && (
+          <RequirePermission permission="view_audit_logs">
+            <AuditLogPanel />
+          </RequirePermission>
+        )}
       </div>
     </>
   );

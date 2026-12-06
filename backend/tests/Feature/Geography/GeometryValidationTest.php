@@ -7,6 +7,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\ActsAsAdministrator;
 use Tests\Concerns\GeometryFixtures;
 use Tests\TestCase;
 
@@ -15,7 +16,7 @@ use Tests\TestCase;
  */
 class GeometryValidationTest extends TestCase
 {
-    use GeometryFixtures, RefreshDatabase;
+    use ActsAsAdministrator, GeometryFixtures, RefreshDatabase;
 
     private function createRegion(mixed $geometry): TestResponse
     {

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Geography\Http\Requests;
 
+use App\Modules\Users\Support\DataAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
 use JsonException;
@@ -10,8 +11,8 @@ class ImportGeoJsonRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Access control arrives with the Users / Administration modules (Sanctum roles).
-        return true;
+        // Imports create "imported" data (never official): managers and administrators.
+        return DataAccess::denialReason($this->user()) === null;
     }
 
     /**

@@ -6,7 +6,8 @@ import { useEffect, useRef } from "react";
 import { GEO_LEVELS_BY_PRECISION } from "@/config/geography";
 import { useGeography } from "@/hooks/useGeography";
 import { useMap } from "@/hooks/useMap";
-import { geographyFillLayerId } from "@/lib/map/geographyLayers";
+import { ADDRESS_POINT_LAYER_ID } from "@/lib/map/addressingLayers";
+import { geographyFillLayerId, geographyPointLayerId } from "@/lib/map/geographyLayers";
 import { FACILITY_POINT_LAYER_ID } from "@/lib/map/infrastructureLayers";
 import type { GeoLevel } from "@/types/geography";
 
@@ -24,12 +25,16 @@ export function GeographyMapBridge() {
   const {
     select,
     selectFacility,
+    selectAddress,
+    selectedAddressId,
+    selectedAddress,
     selection,
     selectedArea,
     selectedFacilityId,
     selectedFacility,
     fitRequest,
     isPickingLocation,
+    isDrawing,
     resolvePickLocation,
   } = useGeography();
   const fittedRequest = useRef(0);
@@ -38,9 +43,12 @@ export function GeographyMapBridge() {
     if (!map) return;
 
     const existing = (layerIds: string[]) => layerIds.filter((layerId) => map.getLayer(layerId));
-    const areaLayers = () => existing(GEO_LEVELS_BY_PRECISION.map(geographyFillLayerId));
+    const areaLayers = () =>
+      existing(GEO_LEVELS_BY_PRECISION.flatMap((level) => [geographyPointLayerId(level), geographyFillLayerId(level)]));
 
     const handleClick = (event: MapMouseEvent) => {
+      // Drawing a boundary: clicks place vertices, they never select an area.
+      if (isDrawing) return;
       if (resolvePickLocation({ longitude: event.lngLat.lng, latitude: event.lngLat.lat })) return;
 
       const facilityLayers = existing([FACILITY_POINT_LAYER_ID]);
@@ -61,9 +69,35 @@ export function GeographyMapBridge() {
         }
       }
 
+      // Houses (validated addresses): same tolerance as facilities.
+      const addressLayers = existing([ADDRESS_POINT_LAYER_ID]);
+      if (addressLayers.length > 0) {
+        const { x, y } = event.point;
+        const house = map.queryRenderedFeatures(
+          [
+            [x - 6, y - 6],
+            [x + 6, y + 6],
+          ],
+          { layers: addressLayers },
+        )[0];
+        const addressId = Number(house?.properties.id);
+        if (house && Number.isInteger(addressId)) {
+          selectAddress(addressId, { fit: false });
+          return;
+        }
+      }
+
       const layers = areaLayers();
       if (layers.length === 0) return;
-      const features = map.queryRenderedFeatures(event.point, { layers });
+      // Same tolerance as facilities: position dots of neighbourhoods are small targets.
+      const { x, y } = event.point;
+      const features = map.queryRenderedFeatures(
+        [
+          [x - 6, y - 6],
+          [x + 6, y + 6],
+        ],
+        { layers },
+      );
       for (const level of GEO_LEVELS_BY_PRECISION) {
         const feature = features.find((candidate) => candidate.properties.level === level);
         const id = Number(feature?.properties.id);
@@ -75,7 +109,8 @@ export function GeographyMapBridge() {
     };
 
     const handleMove = (event: MapMouseEvent) => {
-      const layers = [...existing([FACILITY_POINT_LAYER_ID]), ...areaLayers()];
+      if (isDrawing) return;
+      const layers = [...existing([FACILITY_POINT_LAYER_ID, ADDRESS_POINT_LAYER_ID]), ...areaLayers()];
       const hovering = layers.length > 0 && map.queryRenderedFeatures(event.point, { layers }).length > 0;
       map.getCanvas().style.cursor = hovering ? "pointer" : "";
     };
@@ -86,7 +121,7 @@ export function GeographyMapBridge() {
       map.off("click", handleClick);
       map.off("mousemove", handleMove);
     };
-  }, [map, select, selectFacility, resolvePickLocation]);
+  }, [map, select, selectFacility, selectAddress, resolvePickLocation, isDrawing]);
 
   // Crosshair cursor while a form waits for a location (set on the container: it wins over hover).
   useEffect(() => {
@@ -107,7 +142,13 @@ export function GeographyMapBridge() {
     if (!area || area.level !== selection?.level || area.id !== selection.id) return;
 
     const bbox = area.bbox;
-    if (!bbox) return;
+    if (!bbox) {
+      // No boundary yet: centre on the known position (OpenStreetMap place), if any.
+      if (!area.label_point) return;
+      fittedRequest.current = fitRequest;
+      map.easeTo({ center: area.label_point, zoom: Math.max(map.getZoom(), FIT_MAX_ZOOM) });
+      return;
+    }
 
     fittedRequest.current = fitRequest;
     const [west, south, east, north] = bbox;
@@ -119,6 +160,16 @@ export function GeographyMapBridge() {
       { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM },
     );
   }, [map, selection, selectedArea, fitRequest]);
+
+  // Centre on the selected house.
+  useEffect(() => {
+    if (!map || selectedAddress.status !== "success" || fitRequest === fittedRequest.current) return;
+    const address = selectedAddress.data;
+    if (!address || address.id !== selectedAddressId) return;
+
+    fittedRequest.current = fitRequest;
+    map.easeTo({ center: [address.location.longitude, address.location.latitude], zoom: Math.max(map.getZoom(), 18) });
+  }, [map, selectedAddressId, selectedAddress, fitRequest]);
 
   // Centre on the selected facility.
   useEffect(() => {

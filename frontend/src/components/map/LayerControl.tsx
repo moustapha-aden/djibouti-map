@@ -44,13 +44,15 @@ export function LayerControl() {
         {MAP_LAYERS.map((layer) => {
           const { source } = layer;
           const checkboxId = `layer-${layer.id}`;
-          const toggleable = source.kind === "geography" || source.kind === "facilities";
+          const toggleable = source.kind === "geography" || source.kind === "facilities" || source.kind === "addressing";
           const checked =
             source.kind === "geography"
               ? settings.geoLayers[source.level]
               : source.kind === "facilities"
                 ? settings.facilities.visible
-                : source.kind === "basemap";
+                : source.kind === "addressing"
+                  ? settings.addressing
+                  : source.kind === "basemap";
 
           return (
             <li key={layer.id} className="rounded-md px-2 py-2 hover:bg-surface-hover">
@@ -63,6 +65,7 @@ export function LayerControl() {
                   onChange={(event) => {
                     if (source.kind === "geography") toggleLevel(source.level, event.target.checked);
                     if (source.kind === "facilities") toggleFacilities(event.target.checked);
+                    if (source.kind === "addressing") updateSettings({ addressing: event.target.checked });
                   }}
                   className="size-4 accent-(--color-accent) disabled:opacity-40"
                 />
@@ -85,6 +88,8 @@ export function LayerControl() {
                       {facilitySummary.status === "success" ? `${facilitySummary.data.total} points` : "…"}
                     </StatusBadge>
                   )
+                ) : source.kind === "addressing" ? (
+                  <StatusBadge tone="neutral">Validées</StatusBadge>
                 ) : source.kind === "basemap" ? (
                   <StatusBadge tone="neutral">Fond de carte</StatusBadge>
                 ) : (

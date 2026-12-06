@@ -4,7 +4,10 @@ namespace App\Modules\Geography\Http\Requests;
 
 use App\Modules\Geography\Enums\DataStatus;
 use App\Modules\Geography\Enums\GeoLevel;
+use App\Modules\Geography\Models\AdministrativeArea;
 use App\Modules\Geography\Rules\ValidGeometry;
+use App\Modules\Users\Support\DataAccess;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,10 +22,24 @@ abstract class AdministrativeAreaRequest extends FormRequest
     /** Id of the area being updated, null on creation. */
     abstract protected function ignoredId(): ?int;
 
+    private string $denialReason = DataAccess::NO_PERMISSION;
+
+    /**
+     * Managers and administrators may write; official records and the official status are
+     * reserved to administrators (see DataAccess). Also enforced without the frontend.
+     */
     public function authorize(): bool
     {
-        // Access control arrives with the Users / Administration modules (Sanctum roles).
-        return true;
+        $record = collect($this->route()?->parameters() ?? [])->first(fn (mixed $parameter): bool => $parameter instanceof AdministrativeArea);
+        $reason = DataAccess::denialReason($this->user(), $record, $this->input('data_status'));
+        $this->denialReason = $reason ?? $this->denialReason;
+
+        return $reason === null;
+    }
+
+    protected function failedAuthorization(): void
+    {
+        throw new AuthorizationException($this->denialReason);
     }
 
     /**

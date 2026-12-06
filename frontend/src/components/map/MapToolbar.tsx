@@ -4,7 +4,9 @@ import { IconButton } from "@/components/ui/IconButton";
 import { useMapCamera } from "@/hooks/useMapCamera";
 import { useMapNavigation } from "@/hooks/useMapNavigation";
 
-/** Floating navigation controls: zoom, north reset and Djibouti views. */
+import { MyLocationButton } from "./MyLocationButton";
+
+/** Floating navigation controls: zoom, north reset, my position and Djibouti views. */
 export function MapToolbar() {
   const navigation = useMapNavigation();
   const camera = useMapCamera();
@@ -12,7 +14,7 @@ export function MapToolbar() {
 
   return (
     <div role="toolbar" aria-label="Navigation cartographique" className="absolute right-3 top-3 z-10 flex flex-col gap-2">
-      <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface/95 shadow-lg backdrop-blur">
+      <div className="flex flex-col rounded-lg border border-border bg-surface/95 shadow-lg backdrop-blur">
         <IconButton label="Zoom avant" icon={Plus} disabled={!navigation} onClick={navigation?.zoomIn} />
         <IconButton label="Zoom arrière" icon={Minus} disabled={!navigation} onClick={navigation?.zoomOut} />
         <button
@@ -29,6 +31,7 @@ export function MapToolbar() {
             aria-hidden
           />
         </button>
+        <MyLocationButton />
       </div>
 
       <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface/95 shadow-lg backdrop-blur">

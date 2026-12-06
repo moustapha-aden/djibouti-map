@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 
+import type { Address } from "@/types/addressing";
 import type { AsyncState } from "@/types/async";
 import type { AreaDetails, AreaRef, AreaSelection, GeoLevel } from "@/types/geography";
 import type { FacilityDetails } from "@/types/infrastructure";
@@ -26,19 +27,26 @@ export interface GeographyContextValue {
   /** Selected facility (exclusive with selection). */
   selectedFacilityId: number | null;
   selectedFacility: AsyncState<FacilityDetails | null>;
+  /** Selected address / house (exclusive with the area and facility selections). */
+  selectedAddressId: number | null;
+  selectedAddress: AsyncState<Address | null>;
   /** Incremented when a request asks the map to frame the selection. */
   fitRequest: number;
   /** Incremented after every create / update / delete / import: lists and map reload. */
   dataVersion: number;
   /** Parent filter of the district and neighborhood explorers. */
-  parentFilters: Record<GeoLevel, number | null>;
+  /** `undefined` = not chosen yet (Djibouti is pre-selected); `null` = all. */
+  parentFilters: Record<GeoLevel, number | null | undefined>;
   formTarget: AreaFormTarget | null;
   facilityForm: FacilityFormTarget | null;
   /** True while the next map click must provide a location (facility form). */
   isPickingLocation: boolean;
+  /** True while a boundary is being drawn on the map: clicks no longer select anything. */
+  isDrawing: boolean;
 
   select: (selection: AreaSelection, options?: { fit?: boolean }) => void;
   selectFacility: (id: number, options?: { fit?: boolean }) => void;
+  selectAddress: (id: number, options?: { fit?: boolean }) => void;
   clearSelection: () => void;
   notifyDataChanged: () => void;
   setParentFilter: (level: GeoLevel, parentId: number | null) => void;
@@ -51,6 +59,7 @@ export interface GeographyContextValue {
   /** Waits for the next map click; the callback receives its coordinates. */
   pickLocation: (onPick: (location: LngLat) => void) => void;
   cancelPickLocation: () => void;
+  setDrawing: (drawing: boolean) => void;
   /** Called by the map bridge; returns true when the click was consumed by a pick. */
   resolvePickLocation: (location: LngLat) => boolean;
 }

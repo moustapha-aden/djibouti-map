@@ -1,8 +1,9 @@
-import { MapPinned, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 
+import { AppLogo } from "@/components/ui/AppLogo";
 import { IconButton } from "@/components/ui/IconButton";
-import { APP_NAME, APP_TAGLINE } from "@/config/app";
-import { MAIN_NAV_ITEMS, SETTINGS_NAV_ITEM } from "@/config/navigation";
+import { ADMIN_NAV_ITEMS, MAIN_NAV_ITEMS, SETTINGS_NAV_ITEM } from "@/config/navigation";
+import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/cn";
 import type { NavItem, SectionId } from "@/types/navigation";
 
@@ -50,6 +51,9 @@ export function Sidebar({
   onToggleCollapsed,
   onCloseMobile,
 }: SidebarProps) {
+  const { can } = useAuth();
+  const adminItems = ADMIN_NAV_ITEMS.filter((item) => item.permission && can(item.permission));
+
   return (
     <aside
       aria-label="Navigation principale"
@@ -61,13 +65,20 @@ export function Sidebar({
       )}
     >
       <div className={cn("flex h-14 items-center gap-3 border-b border-border px-4", collapsed && "md:justify-center md:px-0")}>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-canvas">
-          <MapPinned className="size-4" aria-hidden />
-        </span>
-        <div className={cn("min-w-0 flex-1", collapsed && "md:hidden")}>
-          <p className="truncate text-sm font-semibold">{APP_NAME}</p>
-          <p className="truncate text-[11px] text-muted">{APP_TAGLINE}</p>
-        </div>
+        <button
+          type="button"
+          onClick={() => onSelect("home")}
+          aria-label="Accueil"
+          title="Accueil"
+          className={cn("min-w-0 flex-1 rounded-md text-left focus-visible:outline-2 focus-visible:outline-accent", collapsed && "md:hidden")}
+        >
+          <AppLogo variant="full" height={38} />
+        </button>
+        {collapsed && (
+          <button type="button" onClick={() => onSelect("home")} aria-label="Accueil" title="Accueil" className="hidden rounded-md md:block">
+            <AppLogo height={36} />
+          </button>
+        )}
         <IconButton label="Fermer le menu" icon={X} onClick={onCloseMobile} className="md:hidden" />
       </div>
 
@@ -81,6 +92,13 @@ export function Sidebar({
             onSelect={onSelect}
           />
         ))}
+        {adminItems.length > 0 && (
+          <div className="mt-3 space-y-1 border-t border-border pt-3" role="group" aria-label="Administration">
+            {adminItems.map((item) => (
+              <NavButton key={item.id} item={item} active={item.id === activeSection} collapsed={collapsed} onSelect={onSelect} />
+            ))}
+          </div>
+        )}
       </nav>
 
       <div className="space-y-1 border-t border-border p-2">

@@ -1,10 +1,12 @@
 import { Plus, Search, Upload } from "lucide-react";
 import { useCallback, useState } from "react";
 
+import { ReadOnlyNotice } from "@/components/auth/ReadOnlyNotice";
 import { Button } from "@/components/ui/Button";
 import { INPUT_CLASS } from "@/components/ui/FormField";
 import { GEO_LEVELS } from "@/config/geography";
 import { useAsync } from "@/hooks/useAsync";
+import { useAuth } from "@/hooks/useAuth";
 import { useGeography } from "@/hooks/useGeography";
 import { useAreaList, useDebouncedValue } from "@/hooks/useGeographyData";
 import { getArea } from "@/services/geographyService";
@@ -35,10 +37,11 @@ function EditAreaForm({ level, id }: { level: GeoLevel; id: number }) {
 export function GeographyExplorer({ level }: { level: GeoLevel }) {
   const config = GEO_LEVELS[level];
   const { selection, select, showChildren, parentFilters, setParentFilter, formTarget, openForm } = useGeography();
+  const { can } = useAuth();
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query.trim(), 250);
   const parentId = parentFilters[level];
-  const { state, reload } = useAreaList(level, { q: debouncedQuery, parentId });
+  const { state, reload } = useAreaList(level, { q: debouncedQuery, parentId: parentId ?? null });
 
   if (formTarget?.level === level) {
     if (formTarget.mode === "edit") return <EditAreaForm level={level} id={formTarget.id} />;
@@ -48,14 +51,18 @@ export function GeographyExplorer({ level }: { level: GeoLevel }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-2">
-        <Button variant="primary" icon={Plus} onClick={() => openForm({ level, mode: "create" })} className="flex-1">
-          Ajouter
-        </Button>
-        <Button icon={Upload} onClick={() => openForm({ level, mode: "import" })} className="flex-1">
-          Importer
-        </Button>
-      </div>
+      {can("manage_geography") ? (
+        <div className="flex gap-2">
+          <Button variant="primary" icon={Plus} onClick={() => openForm({ level, mode: "create" })} className="flex-1">
+            Ajouter
+          </Button>
+          <Button icon={Upload} onClick={() => openForm({ level, mode: "import" })} className="flex-1">
+            Importer
+          </Button>
+        </div>
+      ) : (
+        <ReadOnlyNotice />
+      )}
 
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />

@@ -1,10 +1,13 @@
 import { ChevronRight, Crosshair, MousePointerClick, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 
+import { AddressDetailsView } from "@/components/addressing/AddressDetailsView";
 import { FacilityDetailsView } from "@/components/infrastructure/FacilityDetailsView";
+import { DirectionsPanel } from "@/components/map/DirectionsPanel";
 import { Button } from "@/components/ui/Button";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { GEO_LEVELS } from "@/config/geography";
+import { useAuth } from "@/hooks/useAuth";
 import { useGeography } from "@/hooks/useGeography";
 import { toError } from "@/lib/http";
 import { deleteArea } from "@/services/geographyService";
@@ -30,6 +33,8 @@ function AreaDetailsView({ area }: { area: AreaDetails }) {
   const config = GEO_LEVELS[area.level];
   const childConfig = config.child ? GEO_LEVELS[config.child] : null;
   const { select, showChildren, openForm, clearSelection, notifyDataChanged } = useGeography();
+  // Same rule as the API: official areas are reserved to administrators.
+  const editable = useAuth().canModify(area.data_status);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -73,7 +78,7 @@ function AreaDetailsView({ area }: { area: AreaDetails }) {
         </div>
       </div>
 
-      {!area.has_geometry && <MissingGeometryNotice name={area.name} />}
+      {!area.has_geometry && <MissingGeometryNotice name={area.name} located={Boolean(area.label_point)} />}
       <ParentCoverageNotice area={area} />
 
       <dl className="divide-y divide-border text-xs">
@@ -89,6 +94,13 @@ function AreaDetailsView({ area }: { area: AreaDetails }) {
             </span>
           </Detail>
         )}
+        {!area.bbox && area.label_point && (
+          <Detail label="Position">
+            <span className="font-mono text-[11px]">
+              {area.label_point[1].toFixed(5)}, {area.label_point[0].toFixed(5)}
+            </span>
+          </Detail>
+        )}
         {childConfig && <Detail label={childConfig.plural}>{area.children_count ?? 0}</Detail>}
         <Detail label="Mis à jour">{new Date(area.updated_at).toLocaleString("fr-FR")}</Detail>
       </dl>
@@ -96,25 +108,39 @@ function AreaDetailsView({ area }: { area: AreaDetails }) {
       {area.description && <p className="whitespace-pre-line text-xs leading-relaxed text-muted">{area.description}</p>}
 
       <div className="flex flex-wrap gap-2">
-        {area.has_geometry && (
+        {(area.has_geometry || area.label_point) && (
           <Button icon={Crosshair} onClick={() => select({ level: area.level, id: area.id }, { fit: true })}>
             Centrer
           </Button>
         )}
-        <Button icon={Pencil} onClick={() => openForm({ level: area.level, mode: "edit", id: area.id })}>
-          Modifier
-        </Button>
+        {area.level === "neighborhood" && (area.label_point || area.bbox) && (
+          <DirectionsPanel
+            name={area.name}
+            destination={
+              area.label_point
+                ? { longitude: area.label_point[0], latitude: area.label_point[1] }
+                : { longitude: (area.bbox![0] + area.bbox![2]) / 2, latitude: (area.bbox![1] + area.bbox![3]) / 2 }
+            }
+          />
+        )}
+        {editable && (
+          <Button icon={Pencil} onClick={() => openForm({ level: area.level, mode: "edit", id: area.id })}>
+            Modifier
+          </Button>
+        )}
         {childConfig && (
           <Button icon={ChevronRight} onClick={() => showChildren(area)}>
             {childConfig.plural}
           </Button>
         )}
-        <Button icon={Trash2} variant="ghost" className="text-danger" onClick={() => setConfirmingDelete(true)}>
-          Supprimer
-        </Button>
+        {editable && (
+          <Button icon={Trash2} variant="ghost" className="text-danger" onClick={() => setConfirmingDelete(true)}>
+            Supprimer
+          </Button>
+        )}
       </div>
 
-      {confirmingDelete && (
+      {editable && confirmingDelete && (
         <div role="alertdialog" aria-label="Confirmer la suppression" className="space-y-2 rounded-lg border border-danger/40 bg-danger/10 p-3 text-xs">
           <p>
             Supprimer définitivement « {area.name} » ? Cette action est irréversible.
@@ -143,21 +169,35 @@ function AreaDetailsView({ area }: { area: AreaDetails }) {
 
 /** Right-hand panel showing the selected administrative area or facility. */
 export function SelectionPanel({ onClose }: { onClose: () => void }) {
-  const { selection, selectedArea, selectedFacilityId, selectedFacility } = useGeography();
+  const { selection, selectedArea, selectedFacilityId, selectedFacility, selectedAddressId, selectedAddress } = useGeography();
   const area = selectedArea.status === "success" ? selectedArea.data : null;
   // Ignore the previous selection while the new one is loading.
   const current = area && selection && area.level === selection.level && area.id === selection.id ? area : null;
   const facility =
     selectedFacility.status === "success" && selectedFacility.data?.id === selectedFacilityId ? selectedFacility.data : null;
+  const address =
+    selectedAddress.status === "success" && selectedAddress.data?.id === selectedAddressId ? selectedAddress.data : null;
 
   return (
     <>
       <PanelHeader
         title="Informations"
-        subtitle={selectedFacilityId !== null ? "Équipement sélectionné" : "Zone géographique sélectionnée"}
+        subtitle={
+          selectedAddressId !== null ? "Adresse sélectionnée" : selectedFacilityId !== null ? "Équipement sélectionné" : "Zone géographique sélectionnée"
+        }
         onClose={onClose}
       />
-      {selectedFacilityId !== null ? (
+      {selectedAddressId !== null ? (
+        address ? (
+          <AddressDetailsView key={address.id} address={address} />
+        ) : selectedAddress.status === "error" ? (
+          <p role="alert" className="p-4 text-xs text-danger">
+            Impossible de charger l&apos;adresse : {selectedAddress.error.message}
+          </p>
+        ) : (
+          <p className="p-4 text-xs text-muted">Chargement…</p>
+        )
+      ) : selectedFacilityId !== null ? (
         facility ? (
           <FacilityDetailsView key={facility.id} facility={facility} />
         ) : selectedFacility.status === "error" ? (
@@ -182,7 +222,7 @@ export function SelectionPanel({ onClose }: { onClose: () => void }) {
           </span>
           <p className="text-sm font-medium">Aucune zone sélectionnée</p>
           <p className="text-xs leading-relaxed text-muted">
-            Cliquez sur une région, un district, un quartier ou un équipement sur la carte, ou choisissez-en un dans les
+            Cliquez sur une région, une commune, un quartier, une maison ou un équipement sur la carte, ou choisissez-en un dans les
             listes ou la recherche.
           </p>
         </div>

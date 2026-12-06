@@ -15,6 +15,7 @@ import {
 } from "@/config/map";
 import { VECTOR_SOURCE_ID } from "@/config/mapSources";
 import { useMapController } from "@/hooks/useMap";
+import { ADDRESS_SOURCE_ID, STREET_SOURCE_ID } from "@/lib/map/addressingLayers";
 import { isGeographySource } from "@/lib/map/geographyLayers";
 import { SOURCE_IDS } from "@/lib/map/ids";
 import { FACILITY_SOURCE_ID } from "@/lib/map/infrastructureLayers";
@@ -24,6 +25,11 @@ import { parseViewHash, VIEW_HASH_PARAM } from "@/lib/map/viewHash";
 setWorkerUrl(`${MAPLIBRE_WORKER_PATH}?v=${getVersion()}`);
 
 const BASEMAP_UNAVAILABLE = "Le fond cartographique n'a pas pu être chargé.";
+
+/** Prefix of the sources and layers created by the boundary drawing tool (terra-draw). */
+/** Layers added at runtime that survive base map changes: drawing (terra-draw) and route. */
+const KEPT_PREFIXES = ["td-", "dm-route", "dm-me"];
+const isKept = (id: string) => KEPT_PREFIXES.some((prefix) => id.startsWith(prefix));
 
 const SOURCE_LABELS: Record<string, string> = {
   [VECTOR_SOURCE_ID]: "Fond vectoriel OpenStreetMap",
@@ -35,6 +41,7 @@ const SOURCE_LABELS: Record<string, string> = {
 function sourceLabel(sourceId: string | undefined): string {
   if (sourceId && isGeographySource(sourceId)) return "Limites administratives (API Laravel)";
   if (sourceId === FACILITY_SOURCE_ID) return "Équipements (API Laravel)";
+  if (sourceId === STREET_SOURCE_ID || sourceId === ADDRESS_SOURCE_ID) return "Adressage (API Laravel)";
   return (sourceId && SOURCE_LABELS[sourceId]) || "Données cartographiques";
 }
 
@@ -133,7 +140,16 @@ export function MapView({ style }: MapViewProps) {
     if (!map || style === appliedStyleRef.current) return;
 
     appliedStyleRef.current = style;
-    map.setStyle(style, { diff: true });
+    map.setStyle(style, {
+      diff: true,
+      // A boundary being drawn (terra-draw, "td-") and a route ("dm-route") survive style changes.
+      transformStyle: (previous, next) => {
+        if (!previous) return next;
+        const drawingSources = Object.fromEntries(Object.entries(previous.sources).filter(([id]) => isKept(id)));
+        const drawingLayers = previous.layers.filter((layer) => isKept(layer.id));
+        return drawingLayers.length === 0 ? next : { ...next, sources: { ...next.sources, ...drawingSources }, layers: [...next.layers, ...drawingLayers] };
+      },
+    });
   }, [style]);
 
   // MapLibre forces `position: relative` on its container, so sizing is done by the wrapper.

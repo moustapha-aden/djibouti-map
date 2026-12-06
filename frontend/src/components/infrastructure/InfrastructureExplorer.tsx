@@ -2,10 +2,12 @@ import { Plus, Search } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { DataStatusBadge } from "@/components/geography/AreaBadges";
+import { ReadOnlyNotice } from "@/components/auth/ReadOnlyNotice";
 import { Button } from "@/components/ui/Button";
 import { INPUT_CLASS } from "@/components/ui/FormField";
 import { FACILITY_CATEGORIES, FACILITY_CATEGORY_IDS, UNNAMED_FACILITY } from "@/config/infrastructure";
 import { useAsync } from "@/hooks/useAsync";
+import { useAuth } from "@/hooks/useAuth";
 import { useGeography } from "@/hooks/useGeography";
 import { useDebouncedValue } from "@/hooks/useGeographyData";
 import { useFacilityList, useFacilitySummary } from "@/hooks/useInfrastructureData";
@@ -33,6 +35,7 @@ function EditFacilityForm({ id }: { id: number }) {
 /** Public facilities: category filters with counts, text filter, list and forms. */
 export function InfrastructureExplorer() {
   const { facilityForm, openFacilityForm, selectFacility, selectedFacilityId } = useGeography();
+  const { can } = useAuth();
   const [query, setQuery] = useState("");
   const [categories, setCategories] = useState<FacilityCategory[]>([]);
   const debouncedQuery = useDebouncedValue(query.trim(), 250);
@@ -50,9 +53,13 @@ export function InfrastructureExplorer() {
 
   return (
     <div className="space-y-3">
-      <Button variant="primary" icon={Plus} onClick={() => openFacilityForm({ mode: "create" })} className="w-full">
-        Ajouter un équipement
-      </Button>
+      {can("manage_geography") ? (
+        <Button variant="primary" icon={Plus} onClick={() => openFacilityForm({ mode: "create" })} className="w-full">
+          Ajouter un équipement
+        </Button>
+      ) : (
+        <ReadOnlyNotice />
+      )}
 
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />

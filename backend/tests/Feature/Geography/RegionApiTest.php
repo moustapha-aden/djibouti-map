@@ -5,12 +5,13 @@ namespace Tests\Feature\Geography;
 use App\Modules\Districts\Models\District;
 use App\Modules\Regions\Models\Region;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ActsAsAdministrator;
 use Tests\Concerns\GeometryFixtures;
 use Tests\TestCase;
 
 class RegionApiTest extends TestCase
 {
-    use GeometryFixtures, RefreshDatabase;
+    use ActsAsAdministrator, GeometryFixtures, RefreshDatabase;
 
     public function test_it_lists_regions_with_children_count_and_geometry_flag(): void
     {

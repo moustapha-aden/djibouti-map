@@ -8,6 +8,7 @@ use App\Modules\Regions\Models\Region;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\ActsAsAdministrator;
 use Tests\Concerns\GeometryFixtures;
 use Tests\TestCase;
 
@@ -16,7 +17,7 @@ use Tests\TestCase;
  */
 class HierarchyApiTest extends TestCase
 {
-    use GeometryFixtures, RefreshDatabase;
+    use ActsAsAdministrator, GeometryFixtures, RefreshDatabase;
 
     public function test_a_district_requires_an_existing_region(): void
     {

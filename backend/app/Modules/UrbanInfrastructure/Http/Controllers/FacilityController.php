@@ -3,6 +3,7 @@
 namespace App\Modules\UrbanInfrastructure\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Administration\Services\RecordJournal;
 use App\Modules\Geography\Enums\DataStatus;
 use App\Modules\Geography\Enums\GeoLevel;
 use App\Modules\UrbanInfrastructure\Enums\FacilityCategory;
@@ -11,16 +12,22 @@ use App\Modules\UrbanInfrastructure\Http\Requests\UpdateFacilityRequest;
 use App\Modules\UrbanInfrastructure\Http\Resources\FacilityResource;
 use App\Modules\UrbanInfrastructure\Models\Facility;
 use App\Modules\UrbanInfrastructure\Services\FacilityService;
+use App\Modules\Users\Support\DataAccess;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class FacilityController extends Controller
 {
-    public function __construct(private readonly FacilityService $facilities) {}
+    public function __construct(
+        private readonly FacilityService $facilities,
+        private readonly RecordJournal $journal,
+    ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -45,9 +52,23 @@ class FacilityController extends Controller
         ], (int) ($filters['per_page'] ?? 100)));
     }
 
+    /**
+     * Fields recorded in the activity journal.
+     *
+     * @var list<string>
+     */
+    private const JOURNAL_FIELDS = ['name', 'category', 'subcategory', 'description', 'address', 'data_status', 'source', 'longitude', 'latitude'];
+
     public function store(StoreFacilityRequest $request): JsonResponse
     {
-        return (new FacilityResource($this->facilities->create($request->validated())))
+        $facility = DB::transaction(function () use ($request): Facility {
+            $facility = $this->facilities->create($request->validated());
+            $this->journal->created('facility', $facility, self::JOURNAL_FIELDS);
+
+            return $facility;
+        });
+
+        return (new FacilityResource($facility))
             ->response()
             ->setStatusCode(201);
     }
@@ -59,12 +80,33 @@ class FacilityController extends Controller
 
     public function update(UpdateFacilityRequest $request, Facility $facility): FacilityResource
     {
-        return new FacilityResource($this->facilities->update($facility, $request->validated()));
+        // With coordinates (longitude / latitude columns) for a field-by-field comparison.
+        $before = $this->facilities->find($facility->id)->getAttributes();
+        $validated = $request->validated();
+
+        $updated = DB::transaction(function () use ($facility, $before, $validated): Facility {
+            $updated = $this->facilities->update($facility, $validated);
+            $this->journal->updated('facility', $before, $updated, $validated, self::JOURNAL_FIELDS);
+
+            return $updated;
+        });
+
+        return new FacilityResource($updated);
     }
 
-    public function destroy(Facility $facility): Response
+    /**
+     * @throws AuthorizationException when a manager targets an official record.
+     */
+    public function destroy(Request $request, Facility $facility): Response
     {
-        $this->facilities->delete($facility);
+        if ($reason = DataAccess::denialReason($request->user(), $facility)) {
+            throw new AuthorizationException($reason);
+        }
+
+        DB::transaction(function () use ($facility): void {
+            $this->journal->deleted('facility', $this->facilities->find($facility->id), self::JOURNAL_FIELDS);
+            $this->facilities->delete($facility);
+        });
 
         return response()->noContent();
     }

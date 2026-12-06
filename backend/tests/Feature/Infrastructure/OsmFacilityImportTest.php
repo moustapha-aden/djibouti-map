@@ -31,9 +31,9 @@ class OsmFacilityImportTest extends TestCase
         ];
     }
 
-    private function fakeOverpass(): void
+    private function fakeOverpass(?array $elements = null): void
     {
-        Http::fake(['*' => Http::response(['elements' => $this->elements()])]);
+        Http::fake(['*' => Http::response(['elements' => $elements ?? $this->elements()])]);
     }
 
     public function test_tags_are_mapped_by_explicit_rules_only(): void
@@ -53,18 +53,18 @@ class OsmFacilityImportTest extends TestCase
         $this->fakeOverpass();
 
         $this->artisan('infrastructure:import-osm', ['--dry-run' => true])
-            ->expectsOutputToContain('Simulation (rien n\'a été écrit) : 3 créée(s)')
+            ->expectsOutputToContain('Simulation (rien n\'a été écrit) : 3 créé(s)')
             ->assertSuccessful();
 
         $this->assertDatabaseCount('facilities', 0);
     }
 
-    public function test_it_imports_mapped_features_with_source_and_metadata(): void
+    public function test_it_imports_mapped_features_with_full_traceability(): void
     {
         $this->fakeOverpass();
 
         $this->artisan('infrastructure:import-osm')
-            ->expectsOutputToContain('Import terminé : 3 créée(s), 0 mise(s) à jour, 0 protégée(s)')
+            ->expectsOutputToContain('Import terminé : 3 créé(s), 0 mis à jour, 0 protégé(s)')
             ->expectsOutputToContain('© OpenStreetMap contributors')
             ->assertSuccessful();
 
@@ -73,14 +73,22 @@ class OsmFacilityImportTest extends TestCase
         $this->assertSame('health', $hospital->category->value);
         $this->assertSame('imported', $hospital->data_status->value);
         $this->assertStringStartsWith('OpenStreetMap contributors (ODbL)', $hospital->source);
-        $this->assertSame(['phone' => '+253 1'], $hospital->metadata);
+        $this->assertSame('+253 1', $hospital->metadata['phone']);
+        // Traceability: OSM type and id, original name, import and snapshot dates
+        $this->assertSame('node', $hospital->metadata['osm_type']);
+        $this->assertSame('1', $hospital->metadata['osm_id']);
+        $this->assertSame('Hospital test', $hospital->metadata['osm_name']);
+        $this->assertSame(now()->toDateString(), $hospital->metadata['imported_at']);
+        $this->assertArrayHasKey('osm_snapshot', $hospital->metadata);
 
         $school = Facility::query()->where('external_ref', 'osm:way/2')->firstOrFail();
         $this->assertNull($school->name); // unnamed in the source: never invented
+        $this->assertArrayNotHasKey('osm_name', $school->metadata);
         $this->assertSame('3 Rue test', $school->address);
 
         $this->assertDatabaseMissing('facilities', ['external_ref' => 'osm:node/3']); // unmapped
         $this->assertDatabaseMissing('facilities', ['external_ref' => 'osm:node/4']); // outside Djibouti
+        $this->assertDatabaseMissing('facilities', ['data_status' => 'official']); // never official
     }
 
     public function test_reimport_is_idempotent_and_never_overwrites_official_or_manual_data(): void
@@ -92,12 +100,47 @@ class OsmFacilityImportTest extends TestCase
         Facility::query()->where('external_ref', 'osm:way/2')->update(['name' => 'Corrigé à la main', 'data_status' => 'pending']);
 
         $this->artisan('infrastructure:import-osm')
-            ->expectsOutputToContain('0 créée(s), 1 mise(s) à jour, 2 protégée(s)')
+            ->expectsOutputToContain('0 créé(s), 1 mis à jour, 2 protégé(s)')
             ->assertSuccessful();
 
         $this->assertDatabaseCount('facilities', 3);
         $this->assertDatabaseHas('facilities', ['external_ref' => 'osm:node/1', 'name' => 'Validé', 'data_status' => 'official']);
         $this->assertDatabaseHas('facilities', ['external_ref' => 'osm:way/2', 'name' => 'Corrigé à la main']);
+    }
+
+    public function test_a_saved_snapshot_is_reimported_without_calling_overpass(): void
+    {
+        $this->fakeOverpass();
+        $snapshot = tempnam(sys_get_temp_dir(), 'osm').'.json';
+
+        $this->artisan('infrastructure:import-osm', ['--dry-run' => true, '--save' => $snapshot])->assertSuccessful();
+        Http::assertSentCount(1);
+        $this->assertFileExists($snapshot);
+
+        Http::fake(['*' => Http::response('must not be called', 500)]);
+        $this->artisan('infrastructure:import-osm', ['--input' => $snapshot])
+            ->expectsOutputToContain('aucun appel à Overpass')
+            ->expectsOutputToContain('Import terminé : 3 créé(s)')
+            ->assertSuccessful();
+        Http::assertNothingSent();
+
+        unlink($snapshot);
+    }
+
+    public function test_the_csv_lists_every_retained_facility_with_its_osm_identifiers(): void
+    {
+        $this->fakeOverpass();
+        $csv = tempnam(sys_get_temp_dir(), 'osm').'.csv';
+
+        $this->artisan('infrastructure:import-osm', ['--dry-run' => true, '--csv' => $csv])->assertSuccessful();
+
+        $lines = array_values(array_filter(explode("\n", (string) file_get_contents($csv))));
+        $this->assertCount(4, $lines); // header + 3 facilities
+        $this->assertStringContainsString('osm_type;osm_id;identifiant', $lines[0]);
+        $this->assertStringContainsString('node;1;osm:node/1;Santé;hospital;"Hôpital test";"Hospital test"', $lines[1]);
+        $this->assertDatabaseCount('facilities', 0);
+
+        unlink($csv);
     }
 
     public function test_unreachable_overpass_servers_fail_cleanly(): void

@@ -24,6 +24,11 @@ export interface RasterProvider {
   /** Highest zoom with native data; MapLibre over-zooms beyond it (no extra tile requests). */
   maxzoom: number;
   attribution: string;
+  /**
+   * Where the acquisition dates come from: documented once for a fixed mosaic,
+   * or read from the Esri metadata at the map center.
+   */
+  acquisition: { kind: "static"; title: string; detail: string } | { kind: "esri" };
 }
 
 /**
@@ -39,13 +44,30 @@ const SENTINEL2: RasterProvider = {
   maxzoom: 14,
   attribution:
     '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)',
+  // Dates published with the layer (attribution above): a single 2016 mosaic, completed with 2017 scenes.
+  acquisition: {
+    kind: "static",
+    title: "Prises de vue 2016–2017",
+    detail: "Mosaïque Sentinel-2 cloudless (EOX) · 10 m",
+  },
 };
+
+/**
+ * Public metadata of Esri World Imagery (no key, CORS enabled). ibasemaps-api does not
+ * expose it; its tiles were checked byte-for-byte identical to this service's tiles
+ * (27/27 tiles over Djibouti, 01/12/2026), so these dates describe the displayed imagery.
+ */
+export const ESRI_IMAGERY_METADATA_URL =
+  process.env.NEXT_PUBLIC_ESRI_IMAGERY_METADATA_URL ??
+  "https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/identify";
 
 /**
  * Esri World Imagery through ArcGIS Location Platform (requests to ibasemaps-api.arcgis.com
  * count as "basemap tiles": 2M free per month; a free account is cut off, not billed, beyond).
- * Over Djibouti: Vantor imagery 0.31–0.5 m (2022–2024), published up to zoom 19
- * ("World Imagery" z12–17, "High Resolution 60cm" z18, "High Resolution 30cm" z19).
+ * Over Djibouti (verified 01/12/2026): Vantor imagery 0.31–0.5 m acquired between 20/05/2022
+ * (Tadjourah) and 05/02/2024 (Djibouti-ville), published up to zoom 17, 18 or 19 depending on
+ * the area ("World Imagery" z12–17, "High Resolution 60cm" z18, "High Resolution 30cm" z19).
+ * The acquisition date at the map center is read from ESRI_IMAGERY_METADATA_URL.
  * The key is public by nature (sent with every tile request): restrict it by referrer
  * and to the Basemaps privilege in the ArcGIS dashboard.
  */
@@ -62,6 +84,7 @@ function esriWorldImagery(apiKey: string): RasterProvider {
     maxzoom: 19,
     // Required attribution; copyright text published by the World_Imagery service.
     attribution: "Powered by Esri | Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community",
+    acquisition: { kind: "esri" },
   };
 }
 

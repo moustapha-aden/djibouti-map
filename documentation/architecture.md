@@ -100,6 +100,20 @@ Les éléments transverses restent dans les dossiers standards de Laravel, par e
 | GET | `/facilities/geojson`, `/facilities/summary` | Points GeoJSON (filtre `category[]`) ; compteurs par catégorie et par statut |
 
 Les écritures sont limitées à 30 par minute et par IP, les imports à 5 par minute, et l'ensemble de l'API à 300 requêtes par minute.
+
+**Accès (phase 6)** : toutes les routes `GET` ci-dessus sont publiques. `POST`, `PUT/PATCH`, `DELETE` et l'import exigent une session (401 sinon) et la permission `manage-geography` (403 sinon) ; une donnée officielle, ou le statut « officielle », exige en plus `certify-data` (administrateur). Voir [securite.md](securite.md).
+
+### Authentification et administration (`/api/v1`)
+
+| Méthode | Route | Accès | Rôle |
+|---|---|---|---|
+| GET | `/sanctum/csrf-cookie` (hors `/api/v1`) | Public | Dépose le cookie `XSRF-TOKEN` |
+| GET | `/auth/user` | Public | Utilisateur connecté et ses permissions, ou `null` |
+| POST | `/auth/register`, `/auth/login` | Public, limité | Inscription (rôle Lecteur) ; connexion |
+| POST | `/auth/logout` | Connecté | Déconnexion |
+| PUT | `/profile`, `/profile/password` | Connecté | Nom et e-mail ; mot de passe (ferme les autres sessions) |
+| GET, PATCH | `/admin/users`, `/admin/users/{id}` | Administrateur | Liste ; rôle et activation |
+| GET | `/admin/audit-logs` | Administrateur | Journal (filtres `action`, `subject_type`, `subject_id`, `user_id`, `from`, `to`) |
 | POST | `/geography/{niveau}/import` | Import GeoJSON (multipart : `file`, `source`, propriétés de nom, code et code parent) |
 
 ## Données géographiques

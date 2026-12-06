@@ -54,4 +54,5 @@ export const DEFAULT_MAP_SETTINGS: MapDisplaySettings = {
     visible: true,
     categories: Object.fromEntries(FACILITY_CATEGORY_IDS.map((id) => [id, true])) as Record<FacilityCategory, boolean>,
   },
+  addressing: true,
 };

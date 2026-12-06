@@ -5,12 +5,13 @@ namespace Tests\Feature\Geography;
 use App\Modules\Regions\Models\Region;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Tests\Concerns\ActsAsAdministrator;
 use Tests\Concerns\GeometryFixtures;
 use Tests\TestCase;
 
 class GeoJsonImportTest extends TestCase
 {
-    use GeometryFixtures, RefreshDatabase;
+    use ActsAsAdministrator, GeometryFixtures, RefreshDatabase;
 
     /**
      * @param  list<array<string, mixed>>  $features

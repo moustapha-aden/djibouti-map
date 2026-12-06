@@ -33,8 +33,8 @@ export const GEO_LEVELS: Record<GeoLevel, GeoLevelConfig> = {
   },
   district: {
     level: "district",
-    label: "District",
-    plural: "Districts",
+    label: "Commune",
+    plural: "Communes",
     endpoint: "districts",
     section: "districts",
     parent: "region",
@@ -65,3 +65,9 @@ export const DATA_STATUSES: Record<DataStatus, { label: string; tone: StatusTone
   imported: { label: "Importée", tone: "neutral" },
   pending: { label: "En attente de validation", tone: "warning" },
 };
+
+/**
+ * Area pre-selected in the parent selects (filters and forms) while the user has not chosen one:
+ * the Djibouti region. Matched by code; levels without an entry default to "none".
+ */
+export const DEFAULT_AREA_CODE: Partial<Record<GeoLevel, string>> = { region: "DJ-DJI" };

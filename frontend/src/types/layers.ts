@@ -7,17 +7,20 @@ export type MapLayerId =
   | "neighborhoods"
   | "roads"
   | "buildings"
-  | "infrastructure";
+  | "infrastructure"
+  | "addressing";
 
 /**
  * - geography: administrative areas managed in PostGIS (toggleable);
  * - basemap: drawn by the OpenStreetMap base map;
  * - facilities: public facilities managed in PostGIS (toggleable, by category);
+ * - addressing: streets and validated addresses (toggleable);
  * - planned: not available yet.
  */
 export type MapLayerSource =
   | { kind: "geography"; level: GeoLevel }
   | { kind: "facilities" }
+  | { kind: "addressing" }
   | { kind: "basemap" }
   | { kind: "planned" };
 

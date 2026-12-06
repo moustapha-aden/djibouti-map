@@ -1,3 +1,5 @@
+import { API_ORIGIN } from "@/config/app";
+
 export class HttpError extends Error {
   readonly status: number;
   /** Laravel validation errors (422), keyed by field. */
@@ -34,14 +36,61 @@ async function errorFromResponse(response: Response): Promise<HttpError> {
   }
 }
 
-/** Fetches a JSON resource and throws an HttpError (with Laravel validation errors) on non-2xx responses. */
-export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    ...init,
-    headers: { Accept: "application/json", ...init?.headers },
-  });
+/** Fired when the API answers 401: the session ended (logout elsewhere, expiry, deactivation). */
+export const SESSION_LOST_EVENT = "djibouti-map:session-lost";
 
-  if (!response.ok) throw await errorFromResponse(response);
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+function readCookie(name: string): string | null {
+  const match = document.cookie.split("; ").find((cookie) => cookie.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.slice(name.length + 1)) : null;
+}
+
+/** Sanctum sets the XSRF-TOKEN cookie (readable by JavaScript, unlike the HttpOnly session cookie). */
+async function ensureCsrfCookie(force = false): Promise<string | null> {
+  if (force || !readCookie("XSRF-TOKEN")) {
+    await fetch(`${API_ORIGIN}/sanctum/csrf-cookie`, { credentials: "include", headers: { Accept: "application/json" } });
+  }
+  return readCookie("XSRF-TOKEN");
+}
+
+/** Only our own API receives the session cookie and the CSRF token (never third parties). */
+function isApiUrl(url: string): boolean {
+  return new URL(url, window.location.href).origin === API_ORIGIN;
+}
+
+async function send(url: string, init: RequestInit | undefined, refreshCsrf: boolean): Promise<Response> {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const headers = new Headers({ Accept: "application/json" });
+  new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
+
+  if (!isApiUrl(url)) {
+    // Third-party resources (e.g. the OpenFreeMap style) answer "Access-Control-Allow-Origin: *",
+    // which browsers refuse for credentialed requests.
+    return fetch(url, { ...init, headers });
+  }
+
+  if (!SAFE_METHODS.has(method)) {
+    const token = await ensureCsrfCookie(refreshCsrf);
+    if (token) headers.set("X-XSRF-TOKEN", token);
+  }
+
+  // The session cookie (HttpOnly) is sent with every API call; reading stays public anyway.
+  return fetch(url, { ...init, headers, credentials: "include" });
+}
+
+/**
+ * Fetches a JSON resource and throws an HttpError (with Laravel validation errors) on non-2xx
+ * responses. Writes carry the CSRF token; an expired token (419) is renewed and retried once.
+ */
+export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  let response = await send(url, init, false);
+  if (response.status === 419 && isApiUrl(url)) response = await send(url, init, true);
+
+  if (!response.ok) {
+    if (response.status === 401 && isApiUrl(url)) window.dispatchEvent(new Event(SESSION_LOST_EVENT));
+    throw await errorFromResponse(response);
+  }
   if (response.status === 204) return undefined as T;
 
   return (await response.json()) as T;

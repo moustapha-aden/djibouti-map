@@ -2,9 +2,11 @@ import { Crosshair, Pencil, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { DataStatusBadge } from "@/components/geography/AreaBadges";
+import { DirectionsPanel } from "@/components/map/DirectionsPanel";
 import { Button } from "@/components/ui/Button";
 import { GEO_LEVELS } from "@/config/geography";
 import { UNNAMED_FACILITY } from "@/config/infrastructure";
+import { useAuth } from "@/hooks/useAuth";
 import { useGeography } from "@/hooks/useGeography";
 import { toError } from "@/lib/http";
 import { deleteFacility } from "@/services/infrastructureService";
@@ -32,6 +34,12 @@ const METADATA_LABELS: Record<string, string> = {
   "name:ar": "Nom (arabe)",
   "name:en": "Nom (anglais)",
   wikidata: "Wikidata",
+  osm_type: "Type d'objet OSM",
+  osm_id: "Identifiant OSM",
+  osm_name: "Nom original (OSM)",
+  imported_at: "Date d'import",
+  osm_snapshot: "Instantané OSM",
+  review: "À vérifier",
 };
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
@@ -45,6 +53,8 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 
 export function FacilityDetailsView({ facility }: { facility: FacilityDetails }) {
   const { selectFacility, select, openFacilityForm, clearSelection, notifyDataChanged } = useGeography();
+  // Same rule as the API: official facilities are reserved to administrators.
+  const editable = useAuth().canModify(facility.data_status);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -131,15 +141,20 @@ export function FacilityDetailsView({ facility }: { facility: FacilityDetails })
         <Button icon={Crosshair} onClick={() => selectFacility(facility.id, { fit: true })}>
           Centrer
         </Button>
-        <Button icon={Pencil} onClick={() => openFacilityForm({ mode: "edit", id: facility.id })}>
-          Modifier
-        </Button>
-        <Button icon={Trash2} variant="ghost" className="text-danger" onClick={() => setConfirmingDelete(true)}>
-          Supprimer
-        </Button>
+        <DirectionsPanel destination={facility.location} name={facility.name ?? "cet équipement"} />
+        {editable && (
+          <>
+            <Button icon={Pencil} onClick={() => openFacilityForm({ mode: "edit", id: facility.id })}>
+              Modifier
+            </Button>
+            <Button icon={Trash2} variant="ghost" className="text-danger" onClick={() => setConfirmingDelete(true)}>
+              Supprimer
+            </Button>
+          </>
+        )}
       </div>
 
-      {confirmingDelete && (
+      {editable && confirmingDelete && (
         <div role="alertdialog" aria-label="Confirmer la suppression" className="space-y-2 rounded-lg border border-danger/40 bg-danger/10 p-3 text-xs">
           <p>Supprimer définitivement « {facility.name ?? UNNAMED_FACILITY} » ? Cette action est irréversible.</p>
           <div className="flex justify-end gap-2">

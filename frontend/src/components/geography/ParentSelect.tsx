@@ -1,12 +1,15 @@
+import { useEffect } from "react";
+
 import { INPUT_CLASS } from "@/components/ui/FormField";
-import { GEO_LEVELS } from "@/config/geography";
+import { DEFAULT_AREA_CODE, GEO_LEVELS } from "@/config/geography";
 import { useAreaList } from "@/hooks/useGeographyData";
 import type { GeoLevel } from "@/types/geography";
 
 interface ParentSelectProps {
   /** Level whose areas are listed (the parent level). */
   level: GeoLevel;
-  value: number | null;
+  /** `undefined` = not chosen yet: the default area (Djibouti) is picked once the list is loaded. */
+  value: number | null | undefined;
   onChange: (id: number | null) => void;
   /** Label of the empty option; when absent, a choice is required. */
   emptyLabel?: string;
@@ -19,6 +22,12 @@ interface ParentSelectProps {
 export function ParentSelect({ level, value, onChange, emptyLabel, ...control }: ParentSelectProps) {
   const { state } = useAreaList(level, { q: "", parentId: null });
   const config = GEO_LEVELS[level];
+
+  useEffect(() => {
+    if (value !== undefined || state.status !== "success") return;
+    const preferred = state.data.find((area) => area.code === DEFAULT_AREA_CODE[level]);
+    onChange(preferred?.id ?? null);
+  }, [value, state, level, onChange]);
 
   return (
     <select
