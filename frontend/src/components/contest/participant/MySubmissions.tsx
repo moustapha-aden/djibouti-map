@@ -6,11 +6,12 @@ import { useCallback, useEffect, useState } from "react";
 
 import { CONTEST_SPACE_PATH } from "@/config/contest";
 import { useAsync } from "@/hooks/useAsync";
+import { usePrivateImage } from "@/hooks/usePrivateImage";
 import { useParticipant } from "@/hooks/useParticipant";
 import { syncPendingSubmissions } from "@/lib/contest/submissionSync";
 import { cn } from "@/lib/cn";
 import { CONTEST_QUEUE_EVENT, listQueue, readPayload, removeEntry, retryEntry, type QueuedEntry, type QueuedPayload } from "@/lib/offline/contestQueue";
-import { fetchSubmissionImage, listMySubmissions } from "@/services/contestService";
+import { listMySubmissions } from "@/services/contestService";
 import type { Submission, SubmissionStatus } from "@/types/contest";
 
 import { CorrectionDialog } from "./CorrectionDialog";
@@ -30,32 +31,8 @@ function formatDate(value: string | null): string {
   return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
-/** Object URL of a private photo, revoked when the card goes away. */
-function useImageUrl(source: string | Blob | null): string | null {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!source) return;
-    let objectUrl: string | null = null;
-    const controller = new AbortController();
-    const blob = typeof source === "string" ? fetchSubmissionImage(source, controller.signal) : Promise.resolve(source);
-    blob.then(
-      (value) => {
-        if (controller.signal.aborted) return;
-        objectUrl = URL.createObjectURL(value);
-        setUrl(objectUrl);
-      },
-      () => undefined,
-    );
-    return () => {
-      controller.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [source]);
-  return source ? url : null;
-}
-
 function Thumbnail({ source, alt, onOpen, muted = false }: { source: string | Blob | null; alt: string; onOpen?: () => void; muted?: boolean }) {
-  const url = useImageUrl(source);
+  const url = usePrivateImage(source);
   const image = url ? (
     // eslint-disable-next-line @next/next/no-img-element -- private photo served with the session cookie
     <img src={url} alt={alt} loading="lazy" className={cn("h-full w-full object-cover", muted && "grayscale")} />
@@ -72,7 +49,7 @@ function Thumbnail({ source, alt, onOpen, muted = false }: { source: string | Bl
 }
 
 function Lightbox({ submission, onClose }: { submission: Submission; onClose: () => void }) {
-  const url = useImageUrl(submission.photo_url);
+  const url = usePrivateImage(submission.photo_url);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -157,9 +134,17 @@ function SubmissionCard({ submission, onOpen, onCorrect }: { submission: Submiss
         <span className={cn("inline-block rounded-full px-2 py-0.5 text-xs font-semibold", STATUS_CLASSES[submission.status])}>{submission.status_label}</span>
         {submission.refusal_reason && <p className="text-heritage-red">{submission.refusal_reason}</p>}
         {submission.withdrawn_reason && <p className="text-heritage-ink/70">{submission.withdrawn_reason}</p>}
+        {submission.moderation && (
+          <div className="rounded-md bg-heritage-sand/40 p-2 text-heritage-ink/80">
+            <p className="font-semibold">{submission.moderation.reason}</p>
+            {submission.moderation.message && <p className="mt-0.5">« {submission.moderation.message} »</p>}
+          </div>
+        )}
         {submission.status === "correction_requested" && (
           <div className="space-y-1.5 pt-1">
-            <p className="text-amber-900">Une correction est demandée par la modération.</p>
+            <p className="text-amber-900">
+              {submission.moderation?.needs_new_photo ? "Reprends la photo sur place et vérifie le texte." : "Corrige le texte : la photo est gardée."}
+            </p>
             <button type="button" onClick={onCorrect} className="flex items-center gap-1.5 rounded-md bg-heritage-sky-deep px-3 py-1.5 font-semibold text-white">
               <PencilLine className="size-4" aria-hidden />
               Corriger

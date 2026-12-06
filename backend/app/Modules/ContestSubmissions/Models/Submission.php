@@ -3,6 +3,7 @@
 namespace App\Modules\ContestSubmissions\Models;
 
 use App\Modules\ContestCore\Models\ContestParticipant;
+use App\Modules\ContestJudging\Models\Score;
 use App\Modules\ContestSubmissions\Enums\LocalLanguage;
 use App\Modules\ContestSubmissions\Enums\PeopleDeclaration;
 use App\Modules\ContestSubmissions\Enums\RefusalReason;
@@ -83,6 +84,28 @@ class Submission extends Model
     public function currentRevision(): HasOne
     {
         return $this->hasOne(SubmissionRevision::class, 'submission_id')->latestOfMany('revision');
+    }
+
+    /** @return HasMany<SubmissionDecision, $this> */
+    public function decisions(): HasMany
+    {
+        return $this->hasMany(SubmissionDecision::class, 'submission_id');
+    }
+
+    /**
+     * Last moderation decision (reason and message shown to the author).
+     *
+     * @return HasOne<SubmissionDecision, $this>
+     */
+    public function latestDecision(): HasOne
+    {
+        return $this->hasOne(SubmissionDecision::class, 'submission_id')->latestOfMany();
+    }
+
+    /** @return HasMany<Score, $this> */
+    public function scores(): HasMany
+    {
+        return $this->hasMany(Score::class, 'submission_id');
     }
 
     /** Journal label: no author information. */

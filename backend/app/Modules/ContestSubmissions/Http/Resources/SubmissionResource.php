@@ -2,6 +2,7 @@
 
 namespace App\Modules\ContestSubmissions\Http\Resources;
 
+use App\Modules\ContestSubmissions\Enums\SubmissionStatus;
 use App\Modules\ContestSubmissions\Models\Submission;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -35,6 +36,16 @@ class SubmissionResource extends JsonResource
             'status_label' => $this->status->label(),
             'refusal_reason' => $this->refusal_reason?->label(),
             'withdrawn_reason' => $this->withdrawn_reason,
+            // Reason and message of the moderation, for a photo to correct or rejected.
+            'moderation' => $this->when(
+                $this->relationLoaded('latestDecision') && $this->latestDecision !== null && in_array($this->status, [SubmissionStatus::CorrectionRequested, SubmissionStatus::Rejected], true),
+                fn (): array => [
+                    'reason' => $this->latestDecision->reason_code?->label(),
+                    'message' => $this->latestDecision->message,
+                    'needs_new_photo' => (bool) $this->latestDecision->reason_code?->needsNewPhoto(),
+                ],
+                null,
+            ),
             'sector' => $this->sector ? ['id' => $this->sector->id, 'code' => $this->sector->code, 'name' => $this->sector->name] : null,
             'revision' => $this->current_revision,
             'captured_at' => $revision?->captured_at->toIso8601String(),

@@ -1,4 +1,4 @@
-import type { AreaGeometry, MultiPolygonGeometry, PolygonGeometry } from "./geography";
+import type { AreaGeometry, MultiPolygonGeometry, PolygonGeometry, Position } from "./geography";
 
 /** Public configuration of the contest « Ma ville, mon patrimoine » (GET /v1/contest/config). */
 export interface ContestConfig {
@@ -243,6 +243,8 @@ export interface Submission {
   status_label: string;
   refusal_reason: string | null;
   withdrawn_reason: string | null;
+  /** Reason and message of the moderation (photo to correct or rejected). */
+  moderation?: { reason: string | null; message: string | null; needs_new_photo: boolean } | null;
   sector: { id: number; code: string; name: string } | null;
   revision: number;
   captured_at: string | null;
@@ -280,4 +282,104 @@ export interface ContestTerritory {
   gps_tolerance_m: number;
   max_photos: number;
   photos_counted: number;
+}
+
+/* ---------- Lot 4: moderation (the author is only a pseudonym) ---------- */
+
+export type ModerationDecisionValue = "validated" | "correction_requested" | "rejected";
+
+export interface ModerationReason {
+  code: string;
+  label: string;
+  needs_new_photo: boolean;
+  needs_message: boolean;
+}
+
+export interface ModerationReasons {
+  correction_requested: ModerationReason[];
+  rejected: ModerationReason[];
+}
+
+export interface ModerationChecks {
+  distance_to_sector_m: number | null;
+  gps_tolerance_respected: boolean | null;
+  accuracy_m: number | null;
+  accuracy_good: boolean | null;
+  in_excluded_zone: boolean;
+  duplicates: { id: number; title: string; pseudonym: string; distance_m: number; minutes_apart: number }[];
+}
+
+export interface ModerationItem {
+  id: number;
+  author: { pseudonym: string | null; minor: boolean };
+  category: SubmissionCategory;
+  category_label: string;
+  title: string;
+  local_name: string | null;
+  local_language: LocalLanguage | null;
+  local_language_label: string | null;
+  story: string;
+  people_declaration: PeopleDeclaration;
+  people_declaration_label: string;
+  status: SubmissionStatus;
+  status_label: string;
+  revision: number;
+  sector: { id: number; code: string; name: string } | null;
+  captured_at: string | null;
+  received_at: string | null;
+  photo_url: string | null;
+  thumbnail_url: string | null;
+  /** Detail only. */
+  checks?: ModerationChecks;
+  geometry?: { point: { type: "Point"; coordinates: Position } | null; sector: PolygonGeometry | null };
+  history?: { revision: number; decision: ModerationDecisionValue; decision_label: string; reason: string | null; message: string | null; created_at: string }[];
+}
+
+export interface ModerationQueue {
+  data: ModerationItem[];
+  meta: { current_page: number; last_page: number; total: number; counts: Partial<Record<SubmissionStatus, number>> };
+}
+
+export interface ModerationDecisionInput {
+  revision: number;
+  decision: ModerationDecisionValue;
+  reason_code: string | null;
+  message: string | null;
+}
+
+/* ---------- Lot 5: jury (nothing about the author, not even the pseudonym) ---------- */
+
+export interface JuryMarks {
+  photo_quality: number;
+  heritage_interest: number;
+  story_quality: number;
+}
+
+export interface JuryPhoto {
+  id: number;
+  category: SubmissionCategory;
+  category_label: string;
+  title: string;
+  local_name: string | null;
+  local_language_label: string | null;
+  story: string;
+  sector: { code: string; name: string } | null;
+  /** [longitude, latitude] of the shot. */
+  position: Position | null;
+  photo_url: string | null;
+  thumbnail_url: string | null;
+  my_score: (JuryMarks & { total: number; updated_at: string | null }) | null;
+}
+
+export interface JuryPhotoList {
+  data: JuryPhoto[];
+  meta: { scored: number; total: number; judging_open: boolean };
+}
+
+export interface JudgingProgress {
+  total: number;
+  minimum: number;
+  below_minimum: number;
+  judging_open: boolean;
+  jurors: { id: number; name: string | null; is_active: boolean; scored: number }[];
 }

@@ -4,6 +4,9 @@ import { UserAdminPanel } from "@/components/admin/UserAdminPanel";
 import { AccountPanel } from "@/components/auth/AccountPanel";
 import { RequirePermission } from "@/components/auth/RequirePermission";
 import { ContestConsentPanel } from "@/components/contest/staff/ContestConsentPanel";
+import { ContestJudgingAdminPanel } from "@/components/contest/staff/ContestJudgingAdminPanel";
+import { ContestJuryPanel } from "@/components/contest/staff/ContestJuryPanel";
+import { ContestModerationPanel } from "@/components/contest/staff/ContestModerationPanel";
 import { ContestReferencePanel } from "@/components/contest/staff/ContestReferencePanel";
 import { ContestTerritoryPanel } from "@/components/contest/staff/ContestTerritoryPanel";
 import { OverviewPanel } from "@/components/dashboard/OverviewPanel";
@@ -52,6 +55,21 @@ export function SectionPanel({ section, backend, onReloadBackend, onClose }: Sec
         {section === "contest-reference" && (
           <RequirePermission permission="contest_administer">
             <ContestReferencePanel />
+          </RequirePermission>
+        )}
+        {section === "contest-moderation" && (
+          <RequirePermission permission="contest_moderate">
+            <ContestModerationPanel />
+          </RequirePermission>
+        )}
+        {section === "contest-jury" && (
+          <RequirePermission permission="contest_judge">
+            <ContestJuryPanel />
+          </RequirePermission>
+        )}
+        {section === "contest-judging" && (
+          <RequirePermission permission="contest_administer">
+            <ContestJudgingAdminPanel />
           </RequirePermission>
         )}
         {section === "contest-consents" && (

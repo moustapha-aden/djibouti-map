@@ -99,6 +99,8 @@ class AppServiceProvider extends ServiceProvider
         ]);
         RateLimiter::for('contest-participant', fn (Request $request) => Limit::perMinute(30)->by('contest-participant:'.($request->user()?->id ?? $request->ip())));
         RateLimiter::for('contest-submissions', fn (Request $request) => Limit::perMinute(20)->by('contest-submissions:'.($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('contest-moderation', fn (Request $request) => Limit::perMinute(60)->by('contest-moderation:'.($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('contest-judging', fn (Request $request) => Limit::perMinute(120)->by('contest-judging:'.($request->user()?->id ?? $request->ip())));
     }
 
     /**

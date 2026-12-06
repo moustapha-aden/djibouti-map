@@ -6,7 +6,9 @@ use App\Models\User;
 use App\Modules\Administration\Services\AuditLogger;
 use App\Modules\ContestCore\Enums\ContestSettingKey;
 use App\Modules\ContestCore\Models\ContestSetting;
+use App\Modules\ContestJudging\Services\JudgingService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Reads and changes the contest settings. A setting without stored value has its default.
@@ -47,6 +49,16 @@ class ContestSettings
         return (int) $this->get(ContestSettingKey::MajorityAge);
     }
 
+    public function judgingOpen(): bool
+    {
+        return (bool) $this->get(ContestSettingKey::JudgingOpen);
+    }
+
+    public function minScoresPerPhoto(): int
+    {
+        return (int) $this->get(ContestSettingKey::MinScoresPerPhoto);
+    }
+
     /** Version of the rules accepted at registration; "provisoire" until the organisers publish one. */
     public function rulesVersion(): string
     {
@@ -83,6 +95,7 @@ class ContestSettings
         return DB::transaction(function () use ($values, $actor): array {
             $before = $this->all();
             $after = $before;
+            $this->ensureJudgingCanClose($before, $values);
 
             foreach ($values as $name => $value) {
                 $key = ContestSettingKey::from($name);
@@ -103,5 +116,29 @@ class ContestSettings
 
             return $changes;
         });
+    }
+
+    /**
+     * Question Q10: judging cannot be closed while a validated photo has fewer scores than the
+     * minimum (taken from the new values when they change it too).
+     *
+     * @param  array<string, int|bool|string|null>  $before
+     * @param  array<string, mixed>  $values
+     */
+    private function ensureJudgingCanClose(array $before, array $values): void
+    {
+        $key = ContestSettingKey::JudgingOpen->value;
+        if (! array_key_exists($key, $values) || ! $before[$key] || ContestSettingKey::JudgingOpen->cast($values[$key])) {
+            return;
+        }
+        $minimum = array_key_exists(ContestSettingKey::MinScoresPerPhoto->value, $values)
+            ? (int) $values[ContestSettingKey::MinScoresPerPhoto->value]
+            : (int) $before[ContestSettingKey::MinScoresPerPhoto->value];
+        $missing = JudgingService::photosBelowMinimum($minimum);
+        if ($missing > 0) {
+            throw ValidationException::withMessages([
+                $key => "Impossible de clore la notation : {$missing} photo(s) validée(s) ont moins de {$minimum} note(s).",
+            ]);
+        }
     }
 }

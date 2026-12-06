@@ -128,7 +128,7 @@ export function AppShell() {
               )}
 
               {!visitor && activeSection !== "explore" && (
-                <SectionAside sheet={activeSection === "addressing" || activeSection === "contest-territory"}>
+                <SectionAside sheet={activeSection === "addressing" || activeSection === "contest-territory"} wide={activeSection === "contest-moderation" || activeSection === "contest-jury"}>
                   <SectionPanel
                     section={activeSection}
                     backend={backend}

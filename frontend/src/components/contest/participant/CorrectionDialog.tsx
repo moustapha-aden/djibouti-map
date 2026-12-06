@@ -89,6 +89,16 @@ export function CorrectionDialog({ submission, onClose, onCorrected }: Correctio
           </button>
         </div>
 
+        {submission.moderation && (
+          <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+            <p className="font-semibold">Motif : {submission.moderation.reason}</p>
+            {submission.moderation.message && <p className="mt-1">Message de la modération : « {submission.moderation.message} »</p>}
+            <p className="mt-1 text-heritage-ink/70">
+              {submission.moderation.needs_new_photo ? "Ce motif porte sur l'image : une nouvelle prise de vue est attendue." : "Ce motif porte sur le texte : la photo peut être gardée."}
+            </p>
+          </div>
+        )}
+
         {offline && (
           <p role="alert" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
             La correction se fait avec du réseau : reviens ici une fois connecté.

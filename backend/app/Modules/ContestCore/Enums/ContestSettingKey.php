@@ -26,6 +26,9 @@ enum ContestSettingKey: string
     /** Age of majority: younger participants need a parental consent (question Q13). */
     case MajorityAge = 'majority_age';
 
+    /** Scores a validated photo needs before judging can be closed (question Q10). */
+    case MinScoresPerPhoto = 'min_scores_per_photo';
+
     public function label(): string
     {
         return match ($this) {
@@ -35,6 +38,7 @@ enum ContestSettingKey: string
             self::RulesVersion => 'Version du règlement',
             self::MaxTeamMembers => 'Membres maximum par équipe',
             self::MajorityAge => 'Âge de la majorité',
+            self::MinScoresPerPhoto => 'Notes minimum par photo avant la clôture',
         };
     }
 
@@ -47,6 +51,7 @@ enum ContestSettingKey: string
             self::RulesVersion => null,
             self::MaxTeamMembers => 5,
             self::MajorityAge => 18,
+            self::MinScoresPerPhoto => 3,
         };
     }
 
@@ -64,6 +69,7 @@ enum ContestSettingKey: string
             self::RulesVersion => ['nullable', 'string', 'max:50'],
             self::MaxTeamMembers => ['integer', 'min:1', 'max:20'],
             self::MajorityAge => ['integer', 'min:12', 'max:21'],
+            self::MinScoresPerPhoto => ['integer', 'min:1', 'max:20'],
         };
     }
 
@@ -71,7 +77,7 @@ enum ContestSettingKey: string
     public function cast(mixed $value): int|bool|string|null
     {
         return match ($this) {
-            self::GpsToleranceM, self::MaxPhotosPerParticipant, self::MaxTeamMembers, self::MajorityAge => (int) $value,
+            self::GpsToleranceM, self::MaxPhotosPerParticipant, self::MaxTeamMembers, self::MajorityAge, self::MinScoresPerPhoto => (int) $value,
             self::JudgingOpen => filter_var($value, FILTER_VALIDATE_BOOLEAN),
             self::RulesVersion => $value === null || $value === '' ? null : trim((string) $value),
         };

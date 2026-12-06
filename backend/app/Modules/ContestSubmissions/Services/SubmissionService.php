@@ -178,7 +178,7 @@ class SubmissionService
     {
         return Submission::query()
             ->where('participant_id', $participant->id)
-            ->with(['currentRevision', 'sector:id,code,name'])
+            ->with(['currentRevision', 'sector:id,code,name', 'latestDecision'])
             ->latest('id')
             ->get();
     }

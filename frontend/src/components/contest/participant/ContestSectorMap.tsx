@@ -46,12 +46,19 @@ export default function ContestSectorMap({ sectors, selectedId, reservedId, onSe
     if (!container) return;
     const controller = new AbortController();
     let map: MapLibreMap | null = null;
+    let resizeObserver: ResizeObserver | null = null;
 
     loadVectorStyle(controller.signal).then(
       (style) => {
         if (controller.signal.aborted) return;
         map = new MapLibreMap({ container, style, ...DJIBOUTI_CITY_VIEW, maxBounds: MAP_MAX_BOUNDS, attributionControl: { compact: true } });
         mapRef.current = map;
+        resizeObserver = new ResizeObserver(() => map?.resize());
+        resizeObserver.observe(container);
+        map.on("error", (event) => {
+          console.warn("[ContestSectorMap]", event.error);
+          if (!map?.loaded()) setError("Le fond de carte n'a pas pu être chargé. Vérifie ta connexion puis recharge la page.");
+        });
         map.once("load", () => {
           if (!map) return;
           map.addSource(SOURCE, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -81,6 +88,7 @@ export default function ContestSectorMap({ sectors, selectedId, reservedId, onSe
 
     return () => {
       controller.abort();
+      resizeObserver?.disconnect();
       map?.remove();
       mapRef.current = null;
     };
@@ -106,7 +114,9 @@ export default function ContestSectorMap({ sectors, selectedId, reservedId, onSe
 
   return (
     <div className="relative h-full w-full overflow-hidden rounded-xl bg-heritage-sand">
-      <div ref={containerRef} className="absolute inset-0" />
+      {/* Not "absolute inset-0": maplibre-gl.css (unlayered) sets position: relative on the
+          container and wins over Tailwind's layered utilities, which left it 0 px high. */}
+      <div ref={containerRef} className="h-full w-full" />
       {error && (
         <p role="alert" className="absolute inset-x-0 top-1/2 px-4 text-center text-sm text-heritage-red">
           {error}

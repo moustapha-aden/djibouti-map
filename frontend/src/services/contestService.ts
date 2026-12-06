@@ -25,6 +25,14 @@ import type {
   Submission,
   SubmissionFields,
   ContestTerritory,
+  ModerationDecisionInput,
+  ModerationItem,
+  ModerationQueue,
+  ModerationReasons,
+  JudgingProgress,
+  JuryMarks,
+  JuryPhoto,
+  JuryPhotoList,
 } from "@/types/contest";
 import type { AuthUser } from "@/types/auth";
 
@@ -266,4 +274,45 @@ export async function fetchSubmissionImage(url: string, signal?: AbortSignal): P
   const response = await fetch(url, { credentials: "include", signal });
   if (!response.ok) throw new Error("Photo indisponible.");
   return response.blob();
+}
+
+/* ---------- Lot 4: moderation ---------- */
+
+export function listModerationReasons(signal?: AbortSignal): Promise<ModerationReasons> {
+  return fetchJson<{ data: ModerationReasons }>(`${CONTEST_URL}/moderation/reasons`, { signal }).then((response) => response.data);
+}
+
+export function listModerationQueue(filters: { status: string; city_id?: number | null; sector_id?: number | null; page?: number }, signal?: AbortSignal): Promise<ModerationQueue> {
+  const params = new URLSearchParams({ status: filters.status, page: String(filters.page ?? 1) });
+  if (filters.city_id) params.set("city_id", String(filters.city_id));
+  if (filters.sector_id) params.set("sector_id", String(filters.sector_id));
+  return fetchJson<ModerationQueue>(`${CONTEST_URL}/moderation/submissions?${params}`, { signal });
+}
+
+export function getModerationItem(id: number, signal?: AbortSignal): Promise<ModerationItem> {
+  return fetchJson<{ data: ModerationItem }>(`${CONTEST_URL}/moderation/submissions/${id}`, { signal }).then((response) => response.data);
+}
+
+export function decideModeration(id: number, input: ModerationDecisionInput): Promise<ModerationItem> {
+  return sendJson<{ data: ModerationItem }>(`${CONTEST_URL}/moderation/submissions/${id}/decision`, "POST", input).then((response) => response.data);
+}
+
+/* ---------- Lot 5: jury ---------- */
+
+export function listJuryPhotos(filters: { filter: "all" | "to_score" | "scored"; city_id?: number | null }, signal?: AbortSignal): Promise<JuryPhotoList> {
+  const params = new URLSearchParams({ filter: filters.filter });
+  if (filters.city_id) params.set("city_id", String(filters.city_id));
+  return fetchJson<JuryPhotoList>(`${CONTEST_URL}/judging/photos?${params}`, { signal });
+}
+
+export function scoreJuryPhoto(id: number, marks: JuryMarks): Promise<JuryPhoto> {
+  return sendJson<{ data: JuryPhoto }>(`${CONTEST_URL}/judging/photos/${id}/score`, "PUT", marks).then((response) => response.data);
+}
+
+export function getJudgingProgress(signal?: AbortSignal): Promise<JudgingProgress> {
+  return fetchJson<{ data: JudgingProgress }>(`${CONTEST_URL}/judging/progress`, { signal }).then((response) => response.data);
+}
+
+export function setJudgingOpen(open: boolean): Promise<JudgingProgress> {
+  return sendJson<{ data: JudgingProgress }>(`${CONTEST_URL}/judging/state`, "PUT", { open }).then((response) => response.data);
 }
