@@ -3,6 +3,9 @@ import { AuditLogPanel } from "@/components/admin/AuditLogPanel";
 import { UserAdminPanel } from "@/components/admin/UserAdminPanel";
 import { AccountPanel } from "@/components/auth/AccountPanel";
 import { RequirePermission } from "@/components/auth/RequirePermission";
+import { ContestConsentPanel } from "@/components/contest/staff/ContestConsentPanel";
+import { ContestReferencePanel } from "@/components/contest/staff/ContestReferencePanel";
+import { ContestTerritoryPanel } from "@/components/contest/staff/ContestTerritoryPanel";
 import { OverviewPanel } from "@/components/dashboard/OverviewPanel";
 import { GeographyExplorer } from "@/components/geography/GeographyExplorer";
 import { InfrastructureExplorer } from "@/components/infrastructure/InfrastructureExplorer";
@@ -39,6 +42,21 @@ export function SectionPanel({ section, backend, onReloadBackend, onClose }: Sec
         {section === "addressing" && (
           <RequirePermission permission="collect_addresses">
             <AddressingPanel />
+          </RequirePermission>
+        )}
+        {section === "contest-territory" && (
+          <RequirePermission permission="contest_map">
+            <ContestTerritoryPanel />
+          </RequirePermission>
+        )}
+        {section === "contest-reference" && (
+          <RequirePermission permission="contest_administer">
+            <ContestReferencePanel />
+          </RequirePermission>
+        )}
+        {section === "contest-consents" && (
+          <RequirePermission permission="contest_refer">
+            <ContestConsentPanel />
           </RequirePermission>
         )}
         {section === "users" && (

@@ -6,7 +6,10 @@ import {
   Layers,
   LayoutGrid,
   Map as MapIcon,
+  MapPinned,
+  School,
   ScrollText,
+  ShieldCheck,
   Signpost,
   Settings,
   UserRound,
@@ -31,9 +34,12 @@ export const SETTINGS_NAV_ITEM: NavItem = { id: "settings", label: "Paramètres"
 /** Personal account (reached from the account menu). */
 export const ACCOUNT_NAV_ITEM: NavItem = { id: "account", label: "Mon compte", icon: UserRound };
 
-/** Staff sections (addressing, administration), shown only to users holding the permission. */
+/** Staff sections (addressing, contest, administration), shown only to users holding the permission. */
 export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   { id: "addressing", label: "Adressage", icon: Signpost, permission: "collect_addresses" },
+  { id: "contest-territory", label: "Concours : secteurs", icon: MapPinned, permission: "contest_map" },
+  { id: "contest-reference", label: "Concours : villes et écoles", icon: School, permission: "contest_administer" },
+  { id: "contest-consents", label: "Concours : autorisations parentales", icon: ShieldCheck, permission: "contest_refer" },
   { id: "users", label: "Utilisateurs", icon: Users, permission: "manage_users" },
   { id: "activity", label: "Journal d'activité", icon: ScrollText, permission: "view_audit_logs" },
 ];

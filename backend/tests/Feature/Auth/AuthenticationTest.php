@@ -36,14 +36,16 @@ class AuthenticationTest extends TestCase
 
     public function test_login_opens_a_session_and_is_journaled(): void
     {
-        $user = User::factory()->manager()->create(['password' => self::PASSWORD]);
+        $user = User::factory()->cartographer()->create(['password' => self::PASSWORD]);
 
         $this->withHeaders(self::FRONTEND)->postJson('/api/v1/auth/login', ['email' => strtoupper($user->email), 'password' => self::PASSWORD])
             ->assertOk()
-            ->assertJsonPath('data.role', 'manager')
+            ->assertJsonPath('data.role', 'cartographer')
             ->assertJsonPath('data.permissions', [
                 'manage_geography' => true, 'certify_data' => false, 'collect_addresses' => true,
                 'validate_addresses' => true, 'manage_users' => false, 'view_audit_logs' => false,
+                'contest_participate' => false, 'contest_refer' => false, 'contest_moderate' => false,
+                'contest_judge' => false, 'contest_map' => true, 'contest_monitor' => false, 'contest_administer' => false,
             ]);
 
         $this->assertAuthenticatedAs($user);

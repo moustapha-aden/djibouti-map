@@ -10,7 +10,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Role and activation of an account, changed by an administrator.
+ * Role and activation of an account, changed by an administrator. Only staff roles can be
+ * given; a contest participant (phone account) keeps its role.
  * An administrator can never demote or deactivate themself (no lock-out:
  * the acting administrator always remains).
  */
@@ -27,8 +28,9 @@ class UpdateUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'role' => ['sometimes', Rule::enum(UserRole::class)],
+            'role' => ['sometimes', Rule::enum(UserRole::class)->only(UserRole::staffRoles())],
             'is_active' => ['sometimes', 'boolean'],
+            'school_id' => ['sometimes', 'nullable', 'required_if:role,referent', 'integer', Rule::exists('contest_schools', 'id')],
         ];
     }
 
@@ -41,6 +43,10 @@ class UpdateUserRequest extends FormRequest
             function (Validator $validator): void {
                 /** @var User $target */
                 $target = $this->route('user');
+                if ($this->has('role') && $target->role === UserRole::Participant) {
+                    // A participant has neither e-mail nor password: a staff role would lock them out.
+                    $validator->errors()->add('role', 'Un participant au concours ne peut pas recevoir un rôle du personnel : créez un compte avec une adresse e-mail.');
+                }
                 if ($target->id !== $this->user()?->id) {
                     return;
                 }

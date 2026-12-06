@@ -69,7 +69,7 @@ export function AccountMenu({ onNavigate }: { onNavigate: (section: SectionId) =
         <div role="menu" aria-label="Menu du compte" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-lg border border-border bg-surface p-1 shadow-2xl">
           <div className="border-b border-border px-3 py-2">
             <p className="truncate text-sm font-medium">{user.name}</p>
-            <p className="truncate text-xs text-muted">{user.email}</p>
+            <p className="truncate text-xs text-muted">{user.email ?? user.phone}</p>
             <p className="mt-1 text-[11px] font-medium text-accent">{user.role_label}</p>
           </div>
           {menuItems.map(({ id, label, icon: Icon }) => (

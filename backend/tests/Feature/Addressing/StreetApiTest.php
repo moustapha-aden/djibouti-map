@@ -34,7 +34,7 @@ class StreetApiTest extends TestCase
 
     public function test_a_manager_creates_a_proposed_street_with_a_line_and_it_is_journaled(): void
     {
-        $this->actingAs(User::factory()->manager()->create());
+        $this->actingAs(User::factory()->cartographer()->create());
 
         $id = $this->postJson('/api/v1/streets', ['name' => 'Rue test', 'code' => 'R-TEST', 'geometry' => $this->line()])
             ->assertCreated()
@@ -49,7 +49,7 @@ class StreetApiTest extends TestCase
 
     public function test_street_geometries_are_validated(): void
     {
-        $this->actingAs(User::factory()->manager()->create());
+        $this->actingAs(User::factory()->cartographer()->create());
 
         $this->postJson('/api/v1/streets', ['name' => 'R', 'code' => 'R-1', 'geometry' => ['type' => 'Polygon', 'coordinates' => [[[43.1, 11.5], [43.2, 11.5], [43.2, 11.6], [43.1, 11.5]]]]])
             ->assertUnprocessable()->assertJsonValidationErrors('geometry');
@@ -62,7 +62,7 @@ class StreetApiTest extends TestCase
     {
         $street = Street::factory()->create();
         $validated = Street::factory()->validated()->create();
-        $this->actingAs(User::factory()->manager()->create());
+        $this->actingAs(User::factory()->cartographer()->create());
 
         $this->patchJson("/api/v1/streets/{$street->id}", ['status' => 'validated', 'source' => 'Arrêté 12/2026'])
             ->assertForbidden()->assertJsonPath('message', AddressingAccess::STREET_VALIDATED_STATUS);
@@ -77,7 +77,7 @@ class StreetApiTest extends TestCase
     public function test_readers_agents_and_visitors_cannot_write_streets(): void
     {
         $this->postJson('/api/v1/streets', ['name' => 'R', 'code' => 'R-1'])->assertUnauthorized();
-        foreach ([User::factory()->viewer()->create(), User::factory()->create(['email' => 'agent@example.dj'])] as $user) {
+        foreach ([User::factory()->pilot()->create(), User::factory()->create(['email' => 'agent@example.dj'])] as $user) {
             if ($user->email === 'agent@example.dj') {
                 $user->role = UserRole::Agent;
                 $user->save();
@@ -91,7 +91,7 @@ class StreetApiTest extends TestCase
     {
         $street = Street::factory()->create();
         Address::factory()->create(['street_id' => $street->id]);
-        $this->actingAs(User::factory()->manager()->create());
+        $this->actingAs(User::factory()->cartographer()->create());
 
         $this->deleteJson("/api/v1/streets/{$street->id}")->assertStatus(409);
         $this->assertDatabaseHas('streets', ['id' => $street->id]);

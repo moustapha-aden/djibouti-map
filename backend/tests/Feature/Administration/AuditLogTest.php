@@ -30,7 +30,7 @@ class AuditLogTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->manager = User::factory()->manager()->create(['name' => 'Gestionnaire', 'email' => 'gestion@example.dj']);
+        $this->manager = User::factory()->cartographer()->create(['name' => 'Gestionnaire', 'email' => 'gestion@example.dj']);
         $this->actingAs($this->manager);
     }
 

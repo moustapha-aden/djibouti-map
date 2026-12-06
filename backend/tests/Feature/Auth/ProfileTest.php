@@ -30,11 +30,11 @@ class ProfileTest extends TestCase
 
     public function test_the_profile_cannot_change_role_or_activation(): void
     {
-        $user = User::factory()->viewer()->create();
+        $user = User::factory()->pilot()->create();
 
         $this->actingAs($user)->putJson('/api/v1/profile', ['role' => 'admin', 'is_active' => false])->assertOk();
 
-        $this->assertSame('viewer', $user->refresh()->role->value);
+        $this->assertSame('pilot', $user->refresh()->role->value);
         $this->assertTrue($user->is_active);
     }
 

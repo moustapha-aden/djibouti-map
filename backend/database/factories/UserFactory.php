@@ -39,14 +39,36 @@ class UserFactory extends Factory
         return $this->withRole(UserRole::Admin);
     }
 
-    public function manager(): static
+    /** Draws and manages geographic data (the former "manager" role). */
+    public function cartographer(): static
     {
-        return $this->withRole(UserRole::Manager);
+        return $this->withRole(UserRole::Cartographer);
     }
 
-    public function viewer(): static
+    /** Read-only account (the former "viewer" role). */
+    public function pilot(): static
     {
-        return $this->withRole(UserRole::Viewer);
+        return $this->withRole(UserRole::Pilot);
+    }
+
+    /** Staff or contest role given explicitly (role is not mass assignable). */
+    public function role(UserRole $role): static
+    {
+        return $this->withRole($role);
+    }
+
+    /** Contest participant: phone number only, no e-mail address and no password (SMS login). */
+    public function participant(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email' => null,
+            'email_verified_at' => null,
+            'password' => null,
+            'remember_token' => null,
+        ])->afterMaking(function (User $user): void {
+            $user->phone = '+2537'.fake()->unique()->numerify('#######');
+            $user->role = UserRole::Participant;
+        });
     }
 
     public function inactive(): static

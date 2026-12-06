@@ -3,8 +3,10 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { CONTEST_LOGIN_PATH } from "@/config/contest";
 import { AuthContext, LOGIN_PATH, type AuthContextValue } from "@/hooks/useAuth";
 import { HttpError, isAbortError, SESSION_LOST_EVENT } from "@/lib/http";
+import { CONTEST_OFFLINE_PROFILE_KEY, CONTEST_OFFLINE_TERRITORY_KEY, writeContestCache } from "@/lib/offline/contestQueue";
 import { OFFLINE_PROFILE_KEY, writeCache } from "@/lib/offline/surveyStore";
 import * as authService from "@/services/authService";
 import type { AuthUser, LoginInput, UserPermissions } from "@/types/auth";
@@ -75,15 +77,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    // Contest participants log in with an SMS code on their own page.
+    const participant = user?.role === "participant";
     try {
       await authService.logout();
     } finally {
       setUserState(null);
       // Shared phones: forget the offline field profile on logout.
       await writeCache(OFFLINE_PROFILE_KEY, null).catch(() => undefined);
-      router.replace(LOGIN_PATH);
+      await writeContestCache(CONTEST_OFFLINE_PROFILE_KEY, null).catch(() => undefined);
+      await writeContestCache(CONTEST_OFFLINE_TERRITORY_KEY, null).catch(() => undefined);
+      router.replace(participant ? CONTEST_LOGIN_PATH : LOGIN_PATH);
     }
-  }, [router]);
+  }, [router, user]);
 
   const value = useMemo<AuthContextValue>(() => {
     const can = (permission: keyof UserPermissions) => Boolean(user?.is_active && user.permissions[permission]);

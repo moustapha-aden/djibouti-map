@@ -32,7 +32,7 @@ class AdminUserSeederTest extends TestCase
     public function test_locally_seeding_again_resets_the_password_without_duplicate(): void
     {
         $this->environment('local');
-        $user = User::factory()->viewer()->create(['email' => AdminUserSeeder::EMAIL, 'password' => 'autremdp2026']);
+        $user = User::factory()->pilot()->create(['email' => AdminUserSeeder::EMAIL, 'password' => 'autremdp2026']);
 
         $this->seed(AdminUserSeeder::class);
         $this->seed(AdminUserSeeder::class);

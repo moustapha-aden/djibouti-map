@@ -51,7 +51,7 @@ class CreateAdminCommandTest extends TestCase
 
     public function test_it_promotes_an_existing_account_after_confirmation(): void
     {
-        $user = User::factory()->viewer()->create(['email' => 'chef@example.dj']);
+        $user = User::factory()->pilot()->create(['email' => 'chef@example.dj']);
 
         $this->artisan('users:create-admin', ['email' => 'chef@example.dj'])
             ->expectsConfirmation('Donner le rôle Administrateur au compte existant chef@example.dj ?', 'yes')

@@ -53,9 +53,10 @@ class UserAdminController extends Controller
         $user = DB::transaction(function () use ($request): User {
             $user = new User($request->safe()->only(['name', 'email', 'password']));
             $user->role = UserRole::from((string) $request->validated('role'));
+            $user->school_id = $user->role === UserRole::Referent ? $request->validated('school_id') : null;
             $user->must_change_password = true;
             $user->save();
-            $this->audit->record('user_created', 'user', $user->id, $user->auditLabel(), ['role' => $user->role->value]);
+            $this->audit->record('user_created', 'user', $user->id, $user->auditLabel(), ['role' => $user->role->value, 'school_id' => $user->school_id]);
 
             return $user;
         });
@@ -67,14 +68,22 @@ class UserAdminController extends Controller
     public function update(UpdateUserRequest $request, User $user): UserResource
     {
         $changes = DB::transaction(function () use ($request, $user): array {
-            $before = ['role' => $user->role->value, 'is_active' => $user->is_active];
+            $before = ['role' => $user->role->value, 'is_active' => $user->is_active, 'school_id' => $user->school_id];
             if ($request->has('role')) {
                 $user->role = UserRole::from((string) $request->validated('role'));
             }
             if ($request->has('is_active')) {
                 $user->is_active = $request->boolean('is_active');
             }
-            $changes = AuditLogger::diff($before, ['role' => $user->role->value, 'is_active' => $user->is_active], ['role', 'is_active']);
+            if ($request->has('school_id')) {
+                $user->school_id = $request->validated('school_id');
+            }
+            // Only a referent has a school.
+            if ($user->role !== UserRole::Referent) {
+                $user->school_id = null;
+            }
+            $after = ['role' => $user->role->value, 'is_active' => $user->is_active, 'school_id' => $user->school_id];
+            $changes = AuditLogger::diff($before, $after, ['role', 'is_active', 'school_id']);
             if ($changes === []) {
                 return [];
             }
@@ -83,7 +92,8 @@ class UserAdminController extends Controller
             $action = match (true) {
                 isset($changes['is_active']) && ! $user->is_active => 'user_deactivated',
                 isset($changes['is_active']) => 'user_activated',
-                default => 'role_changed',
+                isset($changes['role']) => 'role_changed',
+                default => 'school_changed',
             };
             $this->audit->record($action, 'user', $user->id, $user->auditLabel(), $changes);
 

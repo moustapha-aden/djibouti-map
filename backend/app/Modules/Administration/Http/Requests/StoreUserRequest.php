@@ -36,8 +36,10 @@ class StoreUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
-            'role' => ['required', Rule::enum(UserRole::class)],
+            'role' => ['required', Rule::enum(UserRole::class)->only(UserRole::staffRoles())],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            // A contest referent belongs to one school: they validate its pupils' parental consents.
+            'school_id' => ['nullable', 'required_if:role,referent', 'integer', Rule::exists('contest_schools', 'id')],
         ];
     }
 

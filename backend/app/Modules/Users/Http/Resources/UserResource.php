@@ -24,6 +24,9 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'phone' => $this->phone,
+            // School of a contest referent.
+            'school' => $this->school_id !== null ? ['id' => $this->school_id, 'name' => $this->school?->name] : null,
             'role' => $this->role->value,
             'role_label' => $this->role->label(),
             'is_active' => $this->is_active,

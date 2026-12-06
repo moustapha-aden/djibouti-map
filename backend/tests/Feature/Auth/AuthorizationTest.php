@@ -68,7 +68,7 @@ class AuthorizationTest extends TestCase
     public function test_a_reader_cannot_write(): void
     {
         $region = Region::factory()->create();
-        $this->actingAs(User::factory()->viewer()->create());
+        $this->actingAs(User::factory()->pilot()->create());
 
         $this->postJson('/api/v1/regions', $this->region())->assertForbidden();
         $this->patchJson("/api/v1/regions/{$region->id}", ['name' => 'Modifié'])->assertForbidden();
@@ -81,7 +81,7 @@ class AuthorizationTest extends TestCase
 
     public function test_a_deactivated_manager_loses_every_permission(): void
     {
-        $this->actingAs(User::factory()->manager()->inactive()->create());
+        $this->actingAs(User::factory()->cartographer()->inactive()->create());
 
         $this->postJson('/api/v1/regions', $this->region())->assertForbidden();
         $this->assertDatabaseCount('regions', 0);
@@ -89,7 +89,7 @@ class AuthorizationTest extends TestCase
 
     public function test_a_manager_creates_updates_and_deletes_non_official_data(): void
     {
-        $this->actingAs(User::factory()->manager()->create());
+        $this->actingAs(User::factory()->cartographer()->create());
 
         $id = $this->postJson('/api/v1/regions', $this->region())->assertCreated()->assertJsonPath('data.data_status', 'pending')->json('data.id');
         $this->patchJson("/api/v1/regions/{$id}", ['name' => 'Renommée', 'data_status' => 'imported'])->assertOk();
@@ -102,7 +102,7 @@ class AuthorizationTest extends TestCase
     public function test_a_manager_cannot_give_the_official_status(): void
     {
         $region = Region::factory()->create();
-        $this->actingAs(User::factory()->manager()->create());
+        $this->actingAs(User::factory()->cartographer()->create());
 
         $this->postJson('/api/v1/regions', $this->region(['data_status' => 'official', 'source' => 'Décret']))
             ->assertForbidden()->assertJsonPath('message', DataAccess::OFFICIAL_STATUS);
@@ -120,7 +120,7 @@ class AuthorizationTest extends TestCase
         $region = Region::factory()->create(['data_status' => 'official', 'source' => 'Décret']);
         $district = District::factory()->for($region)->create(['data_status' => 'official', 'source' => 'Décret']);
         $facility = Facility::factory()->create(['data_status' => 'official', 'source' => 'Ministère']);
-        $this->actingAs(User::factory()->manager()->create());
+        $this->actingAs(User::factory()->cartographer()->create());
 
         $this->patchJson("/api/v1/regions/{$region->id}", ['name' => 'Modifiée'])->assertForbidden()->assertJsonPath('message', DataAccess::OFFICIAL_RECORD);
         $this->patchJson("/api/v1/regions/{$region->id}", ['data_status' => 'pending'])->assertForbidden();
@@ -151,11 +151,11 @@ class AuthorizationTest extends TestCase
             'features' => [['type' => 'Feature', 'properties' => ['name' => 'Importée', 'code' => 'IMP-1'], 'geometry' => $this->square()]],
         ]));
 
-        $this->actingAs(User::factory()->viewer()->create())
+        $this->actingAs(User::factory()->pilot()->create())
             ->post('/api/v1/geography/region/import', ['file' => $file(), 'source' => 'Test'], ['Accept' => 'application/json'])
             ->assertForbidden();
 
-        $this->actingAs(User::factory()->manager()->create())
+        $this->actingAs(User::factory()->cartographer()->create())
             ->post('/api/v1/geography/region/import', ['file' => $file(), 'source' => 'Test'], ['Accept' => 'application/json'])
             ->assertCreated();
         $this->assertDatabaseHas('regions', ['code' => 'IMP-1', 'data_status' => 'imported']);
@@ -166,7 +166,7 @@ class AuthorizationTest extends TestCase
         $this->getJson('/api/v1/admin/users')->assertUnauthorized();
         $this->getJson('/api/v1/admin/audit-logs')->assertUnauthorized();
 
-        foreach ([User::factory()->viewer()->create(), User::factory()->manager()->create(), User::factory()->admin()->inactive()->create()] as $user) {
+        foreach ([User::factory()->pilot()->create(), User::factory()->cartographer()->create(), User::factory()->admin()->inactive()->create()] as $user) {
             $this->actingAs($user)->getJson('/api/v1/admin/users')->assertForbidden();
             $this->actingAs($user)->getJson('/api/v1/admin/audit-logs')->assertForbidden();
         }

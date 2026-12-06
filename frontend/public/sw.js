@@ -1,18 +1,21 @@
 /*
- * Djibouti Map — service worker of the field survey page (/terrain), registered with the
- * scope "/terrain". It only makes the page itself open without network:
- * - the /terrain page: network first, cached copy when offline;
+ * Djibouti Map — service worker of the pages used in the field, registered twice:
+ * scope "/terrain" (address survey) and scope "/patrimoine/espace" (contest participants).
+ * It only makes those pages open without network:
+ * - the pages of its scope: network first, cached copy when offline;
  * - the page's scripts and styles (/_next/static, content-hashed): cache first.
  * API requests (another origin) are never cached: surveys are kept in IndexedDB by the page.
  */
-const CACHE = "dm-terrain-v1";
-const PAGE = "/terrain";
+const CACHE = "dm-terrain-v2";
+const SCOPE = new URL(self.registration.scope).pathname.replace(/\/$/, "");
+/** Pages kept for offline use, per registration. */
+const PAGES = SCOPE === "/patrimoine/espace" ? [SCOPE, `${SCOPE}/photo`, `${SCOPE}/envois`] : [SCOPE];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.add(PAGE))
+      .then((cache) => cache.addAll(PAGES))
       .then(() => self.skipWaiting()),
   );
 });
@@ -32,15 +35,16 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (request.mode === "navigate" && url.pathname === PAGE) {
+  const page = url.pathname.replace(/\/$/, "");
+  if (request.mode === "navigate" && PAGES.includes(page)) {
     event.respondWith(
       fetch(request)
         .then((response) => {
           const copy = response.clone();
-          if (response.ok) caches.open(CACHE).then((cache) => cache.put(PAGE, copy));
+          if (response.ok) caches.open(CACHE).then((cache) => cache.put(page, copy));
           return response;
         })
-        .catch(() => caches.match(PAGE).then((cached) => cached ?? Response.error())),
+        .catch(() => caches.match(page).then((cached) => cached ?? Response.error())),
     );
     return;
   }

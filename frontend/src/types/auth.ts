@@ -1,4 +1,15 @@
-export type UserRole = "admin" | "manager" | "agent" | "viewer";
+export type UserRole =
+  | "admin"
+  | "agent"
+  /** Draws and manages geographic data and the contest sectors (former "manager"). */
+  | "cartographer"
+  /** Read-only, contest dashboard (former "viewer"). */
+  | "pilot"
+  // Contest « Ma ville, mon patrimoine »
+  | "participant"
+  | "referent"
+  | "moderator"
+  | "juror";
 
 /** Abilities computed by the API (single source of truth); the interface only mirrors them. */
 export interface UserPermissions {
@@ -8,12 +19,25 @@ export interface UserPermissions {
   validate_addresses: boolean;
   manage_users: boolean;
   view_audit_logs: boolean;
+  contest_participate: boolean;
+  contest_refer: boolean;
+  contest_moderate: boolean;
+  /** Reserved to jurors: administrators never score. */
+  contest_judge: boolean;
+  contest_map: boolean;
+  contest_monitor: boolean;
+  contest_administer: boolean;
 }
 
 export interface AuthUser {
   id: number;
   name: string;
-  email: string;
+  /** Null for contest participants (phone + SMS code login). */
+  email: string | null;
+  /** E.164 (+25377123456); contest participants only. */
+  phone: string | null;
+  /** School of a contest referent. */
+  school: { id: number; name: string | null } | null;
   role: UserRole;
   role_label: string;
   is_active: boolean;
@@ -37,6 +61,8 @@ export interface CreateUserInput {
   role: UserRole;
   password: string;
   password_confirmation: string;
+  /** Required for a contest referent. */
+  school_id?: number | null;
 }
 
 export interface PasswordInput {

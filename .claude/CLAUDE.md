@@ -98,14 +98,23 @@ Transverse : `App\Services\SystemStatusService`, `App\Http\Controllers\Api\V1\St
 
 | Rôle | Permissions |
 |---|---|
-| `admin` (Administrateur) | toutes |
-| `manager` (Gestionnaire géographique) | `manage-geography`, `collect-addresses`, `validate-addresses` |
+8 rôles. Le 06/12/2026, `manager` et `viewer` ont été **supprimés** : ils sont fusionnés dans `cartographer` et `pilot`, et les comptes ont été convertis par migration. Ne pas les recréer.
+
+| Rôle | Permissions |
+|---|---|
+| `admin` (Administrateur) | toutes sauf `contest-judge` |
+| `cartographer` (Cartographe, ex-gestionnaire géographique) | `manage-geography`, `collect-addresses`, `validate-addresses`, `contest-map` |
 | `agent` (Agent de terrain) | `collect-addresses` |
-| `viewer` (Lecteur) | aucune |
+| `pilot` (Pilote, ex-lecteur, rôle par défaut) | `contest-monitor` (lecture seule) |
+| `participant` (concours, connexion SMS, sans e-mail ni mot de passe) | `contest-participate` |
+| `referent` / `moderator` / `juror` (concours, e-mail) | `contest-refer` / `contest-moderate` / `contest-judge` |
+
+L'administrateur a toutes les permissions **sauf `contest-judge`** : seuls les jurés notent.
 
 Autres permissions : `certify-data` (statut « officielle » des zones, « validée » des rues, modifier une donnée officielle), `manage-users`, `view-audit-logs`.
 - Gate spéciale `modify-record` ; règles des données officielles dans `Users/Support/DataAccess.php`, des adresses/rues dans `Addressing/Support/AddressingAccess.php`.
 - **Pas d'inscription publique** : les comptes sont créés par un admin (`POST /admin/users`) avec un mot de passe à changer à la première connexion (`must_change_password`). Pas de bouton de connexion sur la carte publique : le personnel se connecte via `/login`.
+- `users.email` et `users.password` sont nullables (participants) ; `users.phone` est en E.164 (`+25377123456`) ; contrainte : e-mail ou téléphone obligatoire. Un administrateur ne peut ni créer un participant ni changer le rôle d'un participant (`UserRole::staffRoles()`).
 - `UserResource` expose `permissions` en **snake_case** (`manage_geography`, `collect_addresses`…) : c'est ce que lit le frontend.
 - Compte désactivé = aucune permission. Un admin ne peut ni se rétrograder ni se désactiver.
 
@@ -124,23 +133,38 @@ Autres permissions : `certify-data` (statut « officielle » des zones, « valid
 - Textes d'interface **en français** ; identifiants et commentaires en anglais.
 - `frontend/AGENTS.md` est régénéré par `next dev` : ne pas le supprimer.
 
-## 7. Vérifications avant de rendre une tâche
+## 7. Concours « Ma ville, mon patrimoine »
+
+Plan validé le 06/12/2026, avec les propositions par défaut des questions Q1 à Q20 : [documentation/concours-patrimoine-plan.md](../documentation/concours-patrimoine-plan.md). Livraison par lots, de 0 à 8. Échéance : 27 juin 2027.
+- Backend : modules `ContestCore` (paramètres, SMS, puis participants et équipes), `ContestTerritory`, `ContestSubmissions`, `ContestJudging`. Routes `/api/v1/contest/...`. Tables préfixées `contest_`.
+- Frontend : espace public `/patrimoine` (`app/patrimoine/`, `components/contest/`, `config/contest.ts`). Les écrans cartographiques du personnel sont des **panneaux de la carte principale** (`components/contest/staff/`) : « Concours : secteurs » (`contest_map`) et « Concours : villes et écoles » (`contest_administer`). Les couches secteurs/zones sont ajoutées avec le préfixe `dm-contest` (`hooks/useContestTerritoryLayers.ts`) et récupérées avec le cookie de session, car les brouillons sont réservés au personnel. Charte propre (tokens `heritage-*` dans `globals.css`, fond clair quel que soit le thème). Visuels dans `public/img/`.
+- **SMS** : interface `SmsSender`, pilote choisi par `CONTEST_SMS_DRIVER` (`simulated` | `log` | `disabled`, le vrai fournisseur est à venir). En `simulated`, l'API renvoie `simulated_sms {to, code}` et `SimulatedSmsBanner` affiche le code en haut de l'écran. `SmsDriver::fromConfig()` **refuse le démarrage** avec `simulated`/`log` en production : ne jamais affaiblir ce garde-fou.
+- Participants (lot 2) : connexion par code SMS (`/contest/auth/otp` puis `/auth/verify`, codes hachés HMAC, 5 min, 5 essais), inscription (`/contest/registration`, villes ouvertes seulement), autorisation parentale des mineurs (code SMS au parent, ou validation par le référent de l'établissement `users.school_id` / l'admin), équipes (code d'invitation, une seule équipe), réservation (`PUT /contest/reservation`, verrou `FOR UPDATE`, un groupe = une place). Pages : `/patrimoine/connexion`, `/patrimoine/inscription`, `/patrimoine/espace` (+ `/secteurs`). Groupes de routes : `(site)` avec l'en-tête, `(forms)` sur la photo plein écran.
+- Photos (lot 3, module `ContestSubmissions`) : `POST /contest/submissions` (multipart, `client_uuid` idempotent : renvoi = 200), `GET /contest/submissions`, `POST …/{id}/correction` (seulement si `correction_requested`, nouvelle photo = nouvelle révision), `GET …/{id}/photo[?size=thumb]` (disque privé `local`, auteur seulement), `GET /contest/me/territory`. Le serveur recalcule tout (distance PostGIS en mètres à la version courante du secteur, zones exclues, tolérance GPS, plafond) : un échec est enregistré « Refusée » avec sa raison, **sans conserver la photo**. Q2 : après une photo comptée, le groupe ne peut plus changer ni annuler sa réservation, ni créer/rejoindre une équipe. Frontend : `/patrimoine/espace/photo` (caméra dans la page, pas de galerie, GPS 15 s, contrôle local `lib/contest/geo.ts`, JPEG 1600 px sans EXIF) et `/espace/envois` ; file d'attente hors ligne chiffrée AES-GCM (`lib/offline/contestQueue.ts`, clé non extractable), synchro `lib/contest/submissionSync.ts` ; `sw.js` enregistré aussi sur la portée `/patrimoine/espace`.
+- Les noms de routes portent le préfixe `api.v1.` (`routeIs('api.v1.contest…')`, `route('api.v1.contest…')`).
+- **Images du concours** : toutes déclarées dans `frontend/src/config/contestPhotos.ts` (HERO_SLIDES, LOGIN_BG, CITY_PHOTOS, GALLERY, FLAG, `cityBanner()`), jamais de chemin en dur dans un écran (seule exception : le bandeau final dans `globals.css`). Toujours un dégradé sombre sous un texte posé sur une photo ; photos décoratives `alt=""` + `aria-hidden`, informatives avec un alt descriptif ; WebP pour les grands fonds ; `loading="lazy"` sous la ligne de flottaison ; respecter `prefers-reduced-motion` ; pas de flou derrière les formulaires ni d'animation sur la photo de connexion (choix de l'équipe) ; auteur et licence de toute photo externe dans `credit` (affichés dans « Crédits photos »).
+- Paramètres réglables : `ContestSettingKey` (valeurs par défaut dans le code, valeurs modifiées dans `contest_settings`), `GET /contest/config` (public), `GET|PATCH /contest/settings` (administrateur, journalisé).
+- Anonymat : le modérateur voit seulement le pseudonyme et l'indication « mineur », le juré ne voit rien sur l'auteur. Cet anonymat est imposé par des API Resources dédiées et vérifié par des tests.
+- Les secteurs et zones exclues sont des zones de travail dessinées à la main : ce ne sont pas des limites administratives (la règle n°1 ne s'y applique pas).
+
+## 8. Vérifications avant de rendre une tâche
 
 - PHP modifié → `vendor/bin/pint --dirty --format agent` + tests ciblés `php artisan test --compact --filter=…`. Nouvelle fonctionnalité → test Feature (fixtures géométriques synthétiques de `tests/Concerns/GeometryFixtures.php`, jamais de vraies limites ; `ActsAsAdministrator` pour l'auth).
 - TS/TSX modifié → `pnpm lint` et `npx tsc --noEmit` (et `pnpm build` si config/route touchée).
 - Nouvelle route d'écriture → vérifier 401 sans session, 403 sans permission, journalisation.
 - Arrêter tout serveur lancé pour le test.
 
-## 8. Écarts connus entre la doc et le code (au 2026-12-06)
+## 9. Écarts connus entre la doc et le code (au 2026-12-06)
 
 - `README.md` et `documentation/securite.md` parlent d'une **inscription publique** (`/auth/register`) : elle a été **supprimée**, les comptes sont créés par l'admin.
 - Le rôle `agent` et le module `Addressing` (rues, adresses, `/terrain`) ne sont pas décrits dans la documentation.
 - `documentation/architecture.md` liste `UrbanInfrastructure` deux fois et mentionne `useDatasetAvailability`/`public/geojson/` qui n'existent plus.
 - Ne mettre à jour la documentation que si l'utilisateur le demande.
 
-## 9. Données réelles déjà en base
+## 10. Données réelles déjà en base
 
 - 6 régions (Natural Earth via geoBoundaries) et 11 districts (FEWS NET/OCHA via geoBoundaries, à vérifier), au statut « importée ».
 - Communes Ras-Dika, Boulaos, Balbala (Décret n°2025-036/PR/MVUH) et quartiers de Djibouti-ville (noms seuls, sans limites, statut « en attente »).
 - Équipements publics importés depuis OSM (ODbL).
+- Concours (06/12/2026, `ContestReferenceSeeder` depuis `seed/` à la racine : reference.json, sectors.geojson, zones.geojson) : 6 villes ouvertes, 8 établissements de Djibouti-ville, 42 secteurs (41 publiés, 1 en attente de la commune) et 4 zones exclues. Zones de travail dessinées à la main. Rejouable, ne modifie jamais l'existant.
 - Imagerie Esri sur Djibouti-ville : prise de vue du 05/02/2024 (Vantor, 0,46 m).

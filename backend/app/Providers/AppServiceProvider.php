@@ -4,6 +4,10 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Modules\Administration\Services\AuditLogger;
+use App\Modules\ContestCore\Services\Sms\SmsDriver;
+use App\Modules\ContestCore\Services\Sms\SmsSender;
+use App\Modules\ContestCore\Support\PhoneNumber;
+use App\Modules\ContestTerritory\Support\TerritoryAccess;
 use App\Modules\Geography\Enums\DataStatus;
 use App\Modules\Users\Enums\Permission;
 use App\Support\DatabaseSafety;
@@ -36,7 +40,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Contest SMS driver (config contest.sms.driver); fake drivers are refused in production.
+        $this->app->singleton(SmsSender::class, fn (): SmsSender => SmsDriver::fromConfig(
+            (string) config('contest.sms.driver'),
+            (string) $this->app->environment(),
+        )->makeSender());
     }
 
     /**
@@ -49,6 +57,9 @@ class AppServiceProvider extends ServiceProvider
             DatabaseSafety::currentDatabase(),
             (bool) config('database.allow_destructive_commands'),
         ));
+
+        // The application refuses to start with a fake SMS driver in production.
+        SmsDriver::fromConfig((string) config('contest.sms.driver'), (string) $this->app->environment());
 
         $this->configureRateLimiting();
         $this->configureAuthorization();
@@ -74,6 +85,20 @@ class AppServiceProvider extends ServiceProvider
                 ? Str::lower((string) $request->input('email'))
                 : 'user-'.($request->user()?->id ?? $request->ip()))),
         ]);
+
+        // Contest SMS codes: each SMS will be paid for. 3 codes per 10 minutes for one number
+        // (the parent's number for a consent code), 10 per hour from one IP address.
+        RateLimiter::for('contest-otp', fn (Request $request) => [
+            Limit::perMinutes(10, 3)->by('contest-otp-phone:'.(PhoneNumber::normalize((string) $request->input('phone')) ?? 'user-'.($request->user()?->id ?? $request->ip()))),
+            Limit::perHour(10)->by('contest-otp-ip:'.$request->ip()),
+        ]);
+        // Typing codes (5 attempts per code are also counted in the database).
+        RateLimiter::for('contest-otp-verify', fn (Request $request) => [
+            Limit::perMinute(10)->by('contest-verify-ip:'.$request->ip()),
+            Limit::perMinute(5)->by('contest-verify:'.(PhoneNumber::normalize((string) $request->input('phone')) ?? 'user-'.($request->user()?->id ?? $request->ip()))),
+        ]);
+        RateLimiter::for('contest-participant', fn (Request $request) => Limit::perMinute(30)->by('contest-participant:'.($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('contest-submissions', fn (Request $request) => Limit::perMinute(20)->by('contest-submissions:'.($request->user()?->id ?? $request->ip())));
     }
 
     /**
@@ -87,6 +112,9 @@ class AppServiceProvider extends ServiceProvider
         foreach (Permission::cases() as $permission) {
             Gate::define($permission->value, fn (User $user): bool => $user->hasPermission($permission));
         }
+
+        // Contest staff: draft sectors and excluded zones (see TerritoryAccess).
+        Gate::define('view-contest-territory', fn (User $user): bool => TerritoryAccess::canSeeAll($user));
 
         Gate::define('modify-record', function (User $user, Model $record): bool {
             if (! $user->hasPermission(Permission::ManageGeography)) {

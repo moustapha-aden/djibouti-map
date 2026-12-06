@@ -25,4 +25,25 @@ enum Permission: string
 
     /** Read the activity journal. */
     case ViewAuditLogs = 'view-audit-logs';
+
+    /** Contest « Ma ville, mon patrimoine »: register, join a team, reserve a sector, send photos. */
+    case ContestParticipate = 'contest-participate';
+
+    /** Contest: follow the participants of one's own school, approve parental consents. */
+    case ContestRefer = 'contest-refer';
+
+    /** Contest: examine the submitted photos (pseudonymised) and decide on them. */
+    case ContestModerate = 'contest-moderate';
+
+    /** Contest: score the validated photos (anonymous). Reserved to jurors, never administrators. */
+    case ContestJudge = 'contest-judge';
+
+    /** Contest: draw sectors and excluded zones. */
+    case ContestMap = 'contest-map';
+
+    /** Contest: read-only dashboard of the contest. */
+    case ContestMonitor = 'contest-monitor';
+
+    /** Contest: ranking, photo library, teams, reference data and settings. */
+    case ContestAdminister = 'contest-administer';
 }

@@ -14,7 +14,10 @@ export type SectionId =
   | "account"
   | "users"
   | "activity"
-  | "addressing";
+  | "addressing"
+  | "contest-territory"
+  | "contest-reference"
+  | "contest-consents";
 
 export interface NavItem {
   id: SectionId;

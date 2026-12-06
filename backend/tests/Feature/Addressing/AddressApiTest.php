@@ -36,7 +36,7 @@ class AddressApiTest extends TestCase
         $this->agent = User::factory()->create(['name' => 'Agent Ali']);
         $this->agent->role = UserRole::Agent;
         $this->agent->save();
-        $this->manager = User::factory()->manager()->create();
+        $this->manager = User::factory()->cartographer()->create();
         $this->street = Street::factory()->create(['name' => 'Rue de test']);
     }
 
@@ -96,7 +96,7 @@ class AddressApiTest extends TestCase
     public function test_visitors_and_readers_cannot_propose(): void
     {
         $this->postJson('/api/v1/addresses', $this->survey())->assertUnauthorized();
-        $this->actingAs(User::factory()->viewer()->create())->postJson('/api/v1/addresses', $this->survey())->assertForbidden();
+        $this->actingAs(User::factory()->pilot()->create())->postJson('/api/v1/addresses', $this->survey())->assertForbidden();
         $this->assertDatabaseCount('addresses', 0);
     }
 
@@ -199,7 +199,7 @@ class AddressApiTest extends TestCase
         $this->actingAs($this->agent)->get("/api/v1/addresses/{$id}/photo")->assertOk();
         $this->actingAs($this->manager)->get("/api/v1/addresses/{$id}/photo")->assertOk();
         $this->actingAs($other)->getJson("/api/v1/addresses/{$id}/photo")->assertForbidden();
-        $this->actingAs(User::factory()->viewer()->create())->getJson("/api/v1/addresses/{$id}/photo")->assertForbidden();
+        $this->actingAs(User::factory()->pilot()->create())->getJson("/api/v1/addresses/{$id}/photo")->assertForbidden();
     }
 
     public function test_deleting_an_address_removes_its_photo(): void

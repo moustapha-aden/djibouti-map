@@ -26,9 +26,8 @@ setWorkerUrl(`${MAPLIBRE_WORKER_PATH}?v=${getVersion()}`);
 
 const BASEMAP_UNAVAILABLE = "Le fond cartographique n'a pas pu être chargé.";
 
-/** Prefix of the sources and layers created by the boundary drawing tool (terra-draw). */
-/** Layers added at runtime that survive base map changes: drawing (terra-draw) and route. */
-const KEPT_PREFIXES = ["td-", "dm-route", "dm-me"];
+/** Layers added at runtime that survive base map changes: drawing (terra-draw), route, position, contest territory. */
+const KEPT_PREFIXES = ["td-", "dm-route", "dm-me", "dm-contest"];
 const isKept = (id: string) => KEPT_PREFIXES.some((prefix) => id.startsWith(prefix));
 
 const SOURCE_LABELS: Record<string, string> = {

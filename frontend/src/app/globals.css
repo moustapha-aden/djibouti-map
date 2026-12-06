@@ -12,6 +12,17 @@
   --color-success: #3fb27f;
   --color-warning: #e0a63a;
   --color-danger: #e5534b;
+
+  /* Contest « Ma ville, mon patrimoine » (/patrimoine): colours of the flag, light paper
+     background whatever the theme of the map site. */
+  --color-heritage-sky: #6ab2e7;
+  --color-heritage-sky-deep: #1f6fa8;
+  --color-heritage-green: #12ad2b;
+  --color-heritage-green-deep: #0b7a1e;
+  --color-heritage-red: #d7141a;
+  --color-heritage-paper: #faf7f0;
+  --color-heritage-sand: #e8dcc4;
+  --color-heritage-ink: #17222c;
 }
 
 @theme inline {
@@ -42,4 +53,101 @@ body {
   background: var(--color-canvas);
   color: var(--color-foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* ---------- Contest « Ma ville, mon patrimoine » ---------- */
+
+/* Hero slideshow: 1.6 s cross-fade, slow zoom out from 112 % to 100 % over 9 s. */
+@keyframes heritage-zoom-out {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.heritage-slide {
+  opacity: 0;
+  transition: opacity 1.6s ease-in-out;
+}
+
+.heritage-slide[data-active="true"] {
+  opacity: 1;
+}
+
+.heritage-slide[data-active="true"] img {
+  animation: heritage-zoom-out 9s ease-out both;
+}
+
+/* Text of the participant hero slides up into place. */
+@keyframes heritage-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.heritage-rise {
+  animation: heritage-rise 0.9s ease-out both;
+}
+
+/* Two coloured halos floating slowly behind the login card (the photo itself never moves). */
+@keyframes heritage-float {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(30px, -24px);
+  }
+}
+
+.heritage-halo {
+  animation: heritage-float 14s ease-in-out infinite;
+}
+
+/* Shutter flash of the capture page (hidden under reduced motion, see PhotoCapture). */
+@keyframes heritage-flash {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.heritage-flash {
+  animation: heritage-flash 450ms ease-out forwards;
+}
+
+/* Readable white text on a photo without any card background or blur. */
+.heritage-text-shadow {
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.75), 0 0 18px rgb(0 0 0 / 0.45);
+}
+
+/* Final band of the home page: the monument under a blue veil, opaque on the left for the text.
+   The only image path written outside config/contestPhotos.ts. */
+.heritage-final-band {
+  background-image:
+    linear-gradient(90deg, rgb(31 111 168 / 0.97) 0%, rgb(31 111 168 / 0.85) 45%, rgb(31 111 168 / 0) 100%),
+    url("/img/slides/monument.webp");
+  background-size: cover;
+  background-position: center 35%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heritage-slide {
+    transition: none;
+  }
+
+  .heritage-slide[data-active="true"] img,
+  .heritage-rise,
+  .heritage-halo {
+    animation: none;
+  }
 }

@@ -11,20 +11,45 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDebouncedValue } from "@/hooks/useGeographyData";
 import { HttpError, toError } from "@/lib/http";
 import { createUser, listUsers, updateUser } from "@/services/adminService";
+import { listContestSchools } from "@/services/contestService";
 import type { AuthUser, UserRole } from "@/types/auth";
 
 export const ROLE_OPTIONS: readonly { value: UserRole; label: string }[] = [
-  { value: "viewer", label: "Lecteur" },
+  { value: "pilot", label: "Pilote (lecture seule)" },
   { value: "agent", label: "Agent de terrain" },
-  { value: "manager", label: "Gestionnaire géographique" },
+  { value: "cartographer", label: "Cartographe" },
   { value: "admin", label: "Administrateur" },
+  // Contest « Ma ville, mon patrimoine » (participants register themselves by SMS).
+  { value: "moderator", label: "Modérateur (concours)" },
+  { value: "juror", label: "Juré (concours)" },
+  { value: "referent", label: "Référent d'établissement (concours)" },
 ];
+
+const loadSchools = (signal: AbortSignal) => listContestSchools({}, signal);
+
+/** School of a contest referent (they validate the parental consents of its pupils). */
+function SchoolSelect({ value, onChange, disabled, id }: { value: number | null; onChange: (schoolId: number | null) => void; disabled?: boolean; id?: string }) {
+  const { state } = useAsync(loadSchools);
+  return (
+    <select id={id} aria-label="Établissement du référent" value={value ?? ""} disabled={disabled} onChange={(event) => onChange(event.target.value ? Number(event.target.value) : null)} className={INPUT_CLASS}>
+      <option value="">{state.status === "loading" ? "Chargement…" : "Choisir l'établissement…"}</option>
+      {state.status === "success" &&
+        state.data.map((school) => (
+          <option key={school.id} value={school.id}>
+            {school.name}
+          </option>
+        ))}
+    </select>
+  );
+}
 
 function UserRow({ user, isSelf, onChanged }: { user: AuthUser; isSelf: boolean; onChanged: () => void }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Becoming a referent needs a school first. */
+  const [pendingReferent, setPendingReferent] = useState(false);
 
-  const apply = async (changes: { role?: UserRole; is_active?: boolean }) => {
+  const apply = async (changes: { role?: UserRole; is_active?: boolean; school_id?: number | null }) => {
     setSaving(true);
     setError(null);
     try {
@@ -44,18 +69,24 @@ function UserRow({ user, isSelf, onChanged }: { user: AuthUser; isSelf: boolean;
           <p className="truncate text-sm font-medium">
             {user.name} {isSelf && <span className="text-xs text-muted">(vous)</span>}
           </p>
-          <p className="truncate text-xs text-muted">{user.email}</p>
+          <p className="truncate text-xs text-muted">{user.email ?? user.phone}</p>
         </div>
         <StatusBadge tone={user.is_active ? "success" : "neutral"}>{user.is_active ? "Actif" : "Désactivé"}</StatusBadge>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label={`Rôle de ${user.name}`}
-          value={user.role}
-          disabled={saving || isSelf}
-          onChange={(event) => void apply({ role: event.target.value as UserRole })}
+          value={pendingReferent ? "referent" : user.role}
+          // A contest participant (phone account) keeps its role: the API refuses any change.
+          disabled={saving || isSelf || user.role === "participant"}
+          onChange={(event) => {
+            const next = event.target.value as UserRole;
+            if (next === "referent") setPendingReferent(true);
+            else void apply({ role: next });
+          }}
           className={`${INPUT_CLASS} w-auto flex-1`}
         >
+          {user.role === "participant" && <option value="participant">Participant (concours)</option>}
           {ROLE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -73,6 +104,15 @@ function UserRow({ user, isSelf, onChanged }: { user: AuthUser; isSelf: boolean;
           </button>
         )}
       </div>
+      {(user.role === "referent" || pendingReferent) && (
+        <SchoolSelect
+          value={user.school?.id ?? null}
+          disabled={saving}
+          onChange={(schoolId) => {
+            if (schoolId !== null) void apply({ role: "referent", school_id: schoolId });
+          }}
+        />
+      )}
       {user.last_login_at && (
         <p className="text-[11px] text-muted">Dernière connexion : {new Date(user.last_login_at).toLocaleString("fr-FR")}</p>
       )}
@@ -93,6 +133,7 @@ function CreateUserForm({ onCreated }: { onCreated: () => void }) {
   const [role, setRole] = useState<UserRole>("agent");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [schoolId, setSchoolId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
@@ -103,8 +144,8 @@ function CreateUserForm({ onCreated }: { onCreated: () => void }) {
     setErrors({});
     setMessage(null);
     try {
-      const created = await createUser({ name, email, role, password, password_confirmation: confirmation });
-      setMessage({ tone: "success", text: `Compte créé pour ${created.email} (${created.role_label}). Communiquez-lui le mot de passe provisoire : il devra en choisir un nouveau à sa première connexion.` });
+      const created = await createUser({ name, email, role, password, password_confirmation: confirmation, school_id: role === "referent" ? schoolId : null });
+      setMessage({ tone: "success", text: `Compte créé pour ${created.email ?? created.name} (${created.role_label}). Communiquez-lui le mot de passe provisoire : il devra en choisir un nouveau à sa première connexion.` });
       setName("");
       setEmail("");
       setPassword("");
@@ -146,6 +187,11 @@ function CreateUserForm({ onCreated }: { onCreated: () => void }) {
           </select>
         )}
       </FormField>
+      {role === "referent" && (
+        <FormField label="Établissement" required errors={errors.school_id}>
+          {(control) => <SchoolSelect id={control.id} value={schoolId} onChange={setSchoolId} />}
+        </FormField>
+      )}
       <FormField label="Mot de passe provisoire" required errors={errors.password} hint="10 caractères minimum, lettres et chiffres. L'utilisateur devra le remplacer à sa première connexion.">
         {(control) => (
           <input {...control} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" className={INPUT_CLASS} />
