@@ -21,7 +21,7 @@ class ContestSettingsTest extends TestCase
             ->assertExactJson(['data' => [
                 'sms_simulated' => true,
                 'gps_tolerance_m' => 30,
-                'max_photos_per_participant' => 10,
+                'max_photos_per_participant' => 5,
                 'judging_open' => false,
                 'max_team_members' => 5,
                 'majority_age' => 18,
@@ -51,7 +51,7 @@ class ContestSettingsTest extends TestCase
             ->assertJsonPath('data.gps_tolerance_m', 50)
             ->assertJsonPath('data.judging_open', true)
             ->assertJsonPath('data.rules_version', '2027-v1')
-            ->assertJsonPath('data.max_photos_per_participant', 10);
+            ->assertJsonPath('data.max_photos_per_participant', 5);
 
         $this->getJson('/api/v1/contest/config')->assertJsonPath('data.gps_tolerance_m', 50)->assertJsonPath('data.judging_open', true);
 

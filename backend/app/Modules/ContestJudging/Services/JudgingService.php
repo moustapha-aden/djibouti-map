@@ -42,10 +42,10 @@ class JudgingService
             ->join('contest_submission_revisions as r', function ($join): void {
                 $join->on('r.submission_id', '=', 'contest_submissions.id')->whereColumn('r.revision', 'contest_submissions.current_revision');
             })
-            ->when($filters['city_id'] ?? null, fn (Builder $query, $cityId) => $query->whereHas('sector', fn (Builder $sector) => $sector->where('city_id', $cityId)))
+            ->when($filters['city_id'] ?? null, fn (Builder $query, $cityId) => $query->whereHas('commune', fn (Builder $commune) => $commune->where('city_id', $cityId)))
             ->when($filter === 'to_score', fn (Builder $query) => $query->whereDoesntHave('scores', fn (Builder $score) => $score->where('juror_id', $juror->id)))
             ->when($filter === 'scored', fn (Builder $query) => $query->whereHas('scores', fn (Builder $score) => $score->where('juror_id', $juror->id)))
-            ->with(['currentRevision', 'sector:id,code,name,city_id', 'scores' => fn ($score) => $score->where('juror_id', $juror->id)])
+            ->with(['currentRevision', 'commune.district:id,name', 'neighborhood:id,name', 'scores' => fn ($score) => $score->where('juror_id', $juror->id)])
             ->orderBy('contest_submissions.id')
             ->get();
     }
@@ -54,7 +54,7 @@ class JudgingService
     {
         $this->ensureJudgeable($submission);
 
-        return $submission->load(['currentRevision', 'sector:id,code,name,city_id', 'scores' => fn ($score) => $score->where('juror_id', $juror->id)]);
+        return $submission->load(['currentRevision', 'commune.district:id,name', 'neighborhood:id,name', 'scores' => fn ($score) => $score->where('juror_id', $juror->id)]);
     }
 
     /**

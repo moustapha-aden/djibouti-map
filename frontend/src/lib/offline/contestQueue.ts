@@ -19,7 +19,7 @@ export const CONTEST_QUEUE_EVENT = "djibouti-map:contest-queue";
 export interface QueuedPayload {
   fields: SubmissionFields;
   position: ShotPosition;
-  sector_code: string | null;
+  commune_name: string | null;
   photo: Blob;
 }
 
@@ -29,7 +29,8 @@ export interface QueuedEntry {
   /** Owner account: another participant on the same phone never sends or sees it. */
   user_id: number;
   created_at: string;
-  status: "pending" | "failed";
+  /** draft: kept by the participant, not sent yet; pending: to send as soon as possible; failed: refused. */
+  status: "draft" | "pending" | "failed";
   error: string | null;
   encrypted: boolean;
   iv: Uint8Array<ArrayBuffer> | null;
@@ -39,7 +40,7 @@ export interface QueuedEntry {
 interface QueuedPlain {
   fields: SubmissionFields;
   position: ShotPosition;
-  sector_code: string | null;
+  commune_name: string | null;
   photo: Blob;
 }
 
@@ -90,7 +91,7 @@ async function queueKey(): Promise<CryptoKey> {
 
 /** Length of the JSON record (4 bytes), the record, then the JPEG bytes. */
 async function pack(payload: QueuedPayload): Promise<Uint8Array<ArrayBuffer>> {
-  const header = new TextEncoder().encode(JSON.stringify({ fields: payload.fields, position: payload.position, sector_code: payload.sector_code }));
+  const header = new TextEncoder().encode(JSON.stringify({ fields: payload.fields, position: payload.position, commune_name: payload.commune_name }));
   const photo = new Uint8Array(await payload.photo.arrayBuffer());
   const bytes = new Uint8Array(4 + header.length + photo.length);
   new DataView(bytes.buffer).setUint32(0, header.length);
@@ -105,8 +106,9 @@ function unpack(bytes: Uint8Array): QueuedPayload {
   return { ...header, photo: new Blob([bytes.slice(4 + length)], { type: "image/jpeg" }) };
 }
 
+/** Keeps a new photo on the phone as a draft: it leaves only when the participant sends it. */
 export async function enqueue(clientUuid: string, userId: number, payload: QueuedPayload): Promise<void> {
-  const base = { client_uuid: clientUuid, user_id: userId, created_at: new Date().toISOString(), status: "pending" as const, error: null };
+  const base = { client_uuid: clientUuid, user_id: userId, created_at: new Date().toISOString(), status: "draft" as const, error: null };
   let entry: QueuedEntry;
   if (canEncrypt()) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -141,6 +143,12 @@ export async function markFailed(entry: QueuedEntry, error: string): Promise<voi
   notify();
 }
 
+/** The participant sends a draft: it leaves now, or as soon as the network returns. */
+export async function sendEntry(entry: QueuedEntry): Promise<void> {
+  await run(QUEUE, "readwrite", (store) => store.put({ ...entry, status: "pending", error: null }));
+  notify();
+}
+
 /** Puts a failed photo back in line (after the participant fixed what was wrong, e.g. consent). */
 export async function retryEntry(entry: QueuedEntry): Promise<void> {
   await run(QUEUE, "readwrite", (store) => store.put({ ...entry, status: "pending", error: null }));
@@ -152,7 +160,7 @@ export async function retryEntry(entry: QueuedEntry): Promise<void> {
 /** `{ user_id, profile }` of the last participant seen online on this phone. */
 export const CONTEST_OFFLINE_PROFILE_KEY = "participant";
 
-/** Territory (sector, excluded zones) of that participant. */
+/** Territory (commune, neighbourhoods, excluded zones) of that participant. */
 export const CONTEST_OFFLINE_TERRITORY_KEY = "territory";
 
 export function writeContestCache(key: string, value: unknown): Promise<IDBValidKey> {

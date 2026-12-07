@@ -22,11 +22,20 @@ const PEOPLE: { id: PeopleDeclaration; label: string }[] = [
 const INPUT = "w-full rounded-md border border-heritage-sand bg-white px-3 py-2 text-sm focus:border-heritage-sky-deep focus:outline-none focus:ring-2 focus:ring-heritage-sky-deep/30";
 const LABEL = "mb-1 block text-sm font-semibold";
 
-export const EMPTY_FIELDS: SubmissionFields = { category: "monuments", title: "", local_name: null, local_language: null, story: "", people_declaration: "none" };
+export const EMPTY_FIELDS: SubmissionFields = { neighborhood_id: null, category: "monuments", title: "", local_name: null, local_language: null, story: "", people_declaration: "none" };
 
-/** The record is complete enough to be sent (the server validates again). */
-export function fieldsReady(fields: SubmissionFields): boolean {
-  return fields.title.trim().length >= 3 && fields.story.trim().length >= STORY_MIN;
+export interface NeighborhoodChoice {
+  id: number;
+  name: string;
+}
+
+/**
+ * The record is complete enough to be sent (the server validates again). The neighbourhood is
+ * required when the commune has some on the map.
+ */
+export function fieldsReady(fields: SubmissionFields, neighborhoods: NeighborhoodChoice[] = []): boolean {
+  const neighborhoodOk = neighborhoods.length === 0 || neighborhoods.some((neighborhood) => neighborhood.id === fields.neighborhood_id);
+  return neighborhoodOk && fields.title.trim().length >= 3 && fields.story.trim().length >= STORY_MIN;
 }
 
 /** Fields as sent: trimmed, language only with a local name. */
@@ -38,18 +47,41 @@ export function cleanFields(fields: SubmissionFields): SubmissionFields {
 interface SubmissionFieldsFormProps {
   value: SubmissionFields;
   onChange: (value: SubmissionFields) => void;
+  /** Neighbourhoods of the reserved commune (names of the map); empty: no choice asked. */
+  neighborhoods?: NeighborhoodChoice[];
   /** Prefix of the field ids, when two forms could be on screen. */
   idPrefix?: string;
 }
 
-/** Category, title, local name and its language, story and the declaration about people. */
-export function SubmissionFieldsForm({ value, onChange, idPrefix = "photo" }: SubmissionFieldsFormProps) {
+/** Neighbourhood, category, title, local name and its language, story and the declaration about people. */
+export function SubmissionFieldsForm({ value, onChange, neighborhoods = [], idPrefix = "photo" }: SubmissionFieldsFormProps) {
   const set = <K extends keyof SubmissionFields>(key: K, field: SubmissionFields[K]) => onChange({ ...value, [key]: field });
   const id = (name: string) => `${idPrefix}-${name}`;
   const storyLength = value.story.trim().length;
 
   return (
     <div className="space-y-4">
+      {neighborhoods.length > 0 && (
+        <div>
+          <label htmlFor={id("neighborhood")} className={LABEL}>
+            Quartier
+          </label>
+          <select
+            id={id("neighborhood")}
+            required
+            value={value.neighborhood_id ?? ""}
+            onChange={(event) => set("neighborhood_id", event.target.value ? Number(event.target.value) : null)}
+            className={INPUT}
+          >
+            <option value="">Choisis le quartier où tu as pris la photo…</option>
+            {neighborhoods.map((neighborhood) => (
+              <option key={neighborhood.id} value={neighborhood.id}>
+                {neighborhood.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div>
         <label htmlFor={id("category")} className={LABEL}>
           Catégorie

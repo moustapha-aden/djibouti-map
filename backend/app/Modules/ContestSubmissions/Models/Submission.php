@@ -9,7 +9,8 @@ use App\Modules\ContestSubmissions\Enums\PeopleDeclaration;
 use App\Modules\ContestSubmissions\Enums\RefusalReason;
 use App\Modules\ContestSubmissions\Enums\SubmissionCategory;
 use App\Modules\ContestSubmissions\Enums\SubmissionStatus;
-use App\Modules\ContestTerritory\Models\Sector;
+use App\Modules\ContestTerritory\Models\ContestCommune;
+use App\Modules\Neighborhoods\Models\Neighborhood;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,7 +24,8 @@ use Illuminate\Support\Carbon;
  * @property string $client_uuid
  * @property int $participant_id
  * @property int|null $team_id
- * @property int|null $sector_id
+ * @property int|null $commune_id
+ * @property int|null $neighborhood_id
  * @property SubmissionCategory $category
  * @property string $title
  * @property string|null $local_name
@@ -64,10 +66,16 @@ class Submission extends Model
         return $this->belongsTo(ContestParticipant::class, 'participant_id');
     }
 
-    /** @return BelongsTo<Sector, $this> */
-    public function sector(): BelongsTo
+    /** @return BelongsTo<ContestCommune, $this> */
+    public function commune(): BelongsTo
     {
-        return $this->belongsTo(Sector::class, 'sector_id');
+        return $this->belongsTo(ContestCommune::class, 'commune_id');
+    }
+
+    /** @return BelongsTo<Neighborhood, $this> */
+    public function neighborhood(): BelongsTo
+    {
+        return $this->belongsTo(Neighborhood::class);
     }
 
     /** @return HasMany<SubmissionRevision, $this> */

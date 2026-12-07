@@ -13,13 +13,10 @@ import type {
   ParticipantProfile,
   ReferentParticipant,
   RegistrationInput,
-  ReservableSectors,
   SchoolImportResult,
-  Sector,
-  SectorInput,
-  SectorOverlap,
-  SectorStatus,
-  SectorVersion,
+  ContestCommuneCollection,
+  ContestCommuneInput,
+  ContestCommuneRow,
   ShotPosition,
   SimulatedSms,
   Submission,
@@ -70,43 +67,20 @@ export function listContestCommunes(cityId: number, signal?: AbortSignal): Promi
   return get<ContestCommune[]>(`/cities/${cityId}/communes`, signal);
 }
 
-/* ---------- Sectors ---------- */
+/* ---------- Contest communes (outline = district of the map) ---------- */
 
-export function listSectors(cityId: number | null, signal?: AbortSignal): Promise<Sector[]> {
-  return get<Sector[]>(`/sectors${query({ city_id: cityId })}`, signal);
+/** Open communes for the public; every commune of the contest cities for the staff. */
+export function listCommuneRows(cityId: number | null, signal?: AbortSignal): Promise<ContestCommuneRow[]> {
+  return get<ContestCommuneRow[]>(`/communes${query({ city_id: cityId })}`, signal);
 }
 
-export function getSector(id: number, signal?: AbortSignal): Promise<Sector> {
-  return get<Sector>(`/sectors/${id}`, signal);
+export function getCommunesGeojson(cityId: number | null, signal?: AbortSignal): Promise<ContestCommuneCollection> {
+  return fetchJson<ContestCommuneCollection>(`${CONTEST_URL}/communes/geojson${query({ city_id: cityId })}`, { signal, cache: "no-store" });
 }
 
-/** Fetched with the session cookie (drafts are only visible to the staff), then given to MapLibre. */
-export function getSectorsGeojson(cityId: number | null, signal?: AbortSignal): Promise<FeatureCollection> {
-  return fetchJson<FeatureCollection>(`${CONTEST_URL}/sectors/geojson${query({ city_id: cityId })}`, { signal, cache: "no-store" });
-}
-
-export function createSector(input: SectorInput): Promise<Sector> {
-  return sendJson<{ data: Sector }>(`${CONTEST_URL}/sectors`, "POST", input).then((response) => response.data);
-}
-
-export function updateSector(id: number, input: Partial<SectorInput>): Promise<Sector> {
-  return sendJson<{ data: Sector }>(`${CONTEST_URL}/sectors/${id}`, "PATCH", input).then((response) => response.data);
-}
-
-export function changeSectorStatus(id: number, status: SectorStatus): Promise<Sector> {
-  return sendJson<{ data: Sector }>(`${CONTEST_URL}/sectors/${id}/status`, "POST", { status }).then((response) => response.data);
-}
-
-export function deleteSector(id: number): Promise<void> {
-  return fetchJson<void>(`${CONTEST_URL}/sectors/${id}`, { method: "DELETE" });
-}
-
-export function listSectorVersions(id: number, signal?: AbortSignal): Promise<SectorVersion[]> {
-  return get<SectorVersion[]>(`/sectors/${id}/versions`, signal);
-}
-
-export function listSectorOverlaps(cityId: number | null, signal?: AbortSignal): Promise<SectorOverlap[]> {
-  return get<SectorOverlap[]>(`/sectors/overlaps${query({ city_id: cityId })}`, signal);
+/** Places and opening of a commune, addressed by its district. */
+export function updateCommune(districtId: number, input: ContestCommuneInput): Promise<ContestCommuneRow> {
+  return sendJson<{ data: ContestCommuneRow }>(`${CONTEST_URL}/communes/${districtId}`, "PATCH", input).then((response) => response.data);
 }
 
 /* ---------- Excluded zones ---------- */
@@ -198,14 +172,16 @@ export const verifyGuardianCode = (code: string) => profileAction("/guardian-con
 export const createTeam = (name: string) => profileAction("/teams", "POST", { name });
 export const joinTeam = (inviteCode: string) => profileAction("/teams/join", "POST", { invite_code: inviteCode });
 export const leaveTeam = () => profileAction("/teams/leave", "POST", {});
-export const reserveSector = (sectorId: number) => profileAction("/reservation", "PUT", { sector_id: sectorId });
+/** Without `neighborhoodId` (undefined), the neighbourhood already chosen is kept when the commune does not change. */
+export const reserveCommune = (communeId: number, neighborhoodId?: number | null) =>
+  profileAction("/reservation", "PUT", neighborhoodId === undefined ? { commune_id: communeId } : { commune_id: communeId, neighborhood_id: neighborhoodId });
 
 export function cancelReservation(): Promise<void> {
   return fetchJson<void>(`${CONTEST_URL}/reservation`, { method: "DELETE" });
 }
 
-export function listReservableSectors(signal?: AbortSignal): Promise<ReservableSectors> {
-  return fetchJson<ReservableSectors>(`${CONTEST_URL}/reservation/sectors`, { signal, cache: "no-store" });
+export function listReservableCommunes(signal?: AbortSignal): Promise<ContestCommuneCollection> {
+  return fetchJson<ContestCommuneCollection>(`${CONTEST_URL}/reservation/communes`, { signal, cache: "no-store" });
 }
 
 /* ---------- Referent ---------- */
@@ -236,6 +212,7 @@ function submissionForm(fields: SubmissionFields, position: ShotPosition | null,
   const form = new FormData();
   form.set("category", fields.category);
   form.set("title", fields.title);
+  form.set("neighborhood_id", fields.neighborhood_id !== null ? String(fields.neighborhood_id) : "");
   form.set("local_name", fields.local_name ?? "");
   form.set("local_language", fields.local_name ? (fields.local_language ?? "") : "");
   form.set("story", fields.story);
@@ -282,10 +259,10 @@ export function listModerationReasons(signal?: AbortSignal): Promise<ModerationR
   return fetchJson<{ data: ModerationReasons }>(`${CONTEST_URL}/moderation/reasons`, { signal }).then((response) => response.data);
 }
 
-export function listModerationQueue(filters: { status: string; city_id?: number | null; sector_id?: number | null; page?: number }, signal?: AbortSignal): Promise<ModerationQueue> {
+export function listModerationQueue(filters: { status: string; city_id?: number | null; commune_id?: number | null; page?: number }, signal?: AbortSignal): Promise<ModerationQueue> {
   const params = new URLSearchParams({ status: filters.status, page: String(filters.page ?? 1) });
   if (filters.city_id) params.set("city_id", String(filters.city_id));
-  if (filters.sector_id) params.set("sector_id", String(filters.sector_id));
+  if (filters.commune_id) params.set("commune_id", String(filters.commune_id));
   return fetchJson<ModerationQueue>(`${CONTEST_URL}/moderation/submissions?${params}`, { signal });
 }
 

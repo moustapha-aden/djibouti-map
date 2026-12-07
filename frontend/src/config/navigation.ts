@@ -40,7 +40,7 @@ export const ACCOUNT_NAV_ITEM: NavItem = { id: "account", label: "Mon compte", i
 /** Staff sections (addressing, contest, administration), shown only to users holding the permission. */
 export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   { id: "addressing", label: "Adressage", icon: Signpost, permission: "collect_addresses" },
-  { id: "contest-territory", label: "Concours : secteurs", icon: MapPinned, permission: "contest_map" },
+  { id: "contest-territory", label: "Concours : communes et zones", icon: MapPinned, permission: "contest_map" },
   { id: "contest-reference", label: "Concours : villes et écoles", icon: School, permission: "contest_administer" },
   { id: "contest-moderation", label: "Concours : modération", icon: ClipboardCheck, permission: "contest_moderate" },
   { id: "contest-jury", label: "Concours : jury", icon: Star, permission: "contest_judge" },

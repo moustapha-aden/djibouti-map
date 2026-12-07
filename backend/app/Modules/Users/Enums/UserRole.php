@@ -13,7 +13,7 @@ enum UserRole: string
     case Moderator = 'moderator';
     case Juror = 'juror';
 
-    /** Draws and manages the geographic data (areas, streets, facilities, addresses) and the contest sectors. */
+    /** Draws and manages the geographic data (areas, streets, facilities, addresses) and the contest communes. */
     case Cartographer = 'cartographer';
 
     /** Read-only follow-up (contest dashboard). */

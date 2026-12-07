@@ -40,17 +40,17 @@ class SubmissionController extends Controller
             $this->user($request),
         );
 
-        return (new SubmissionResource($submission->load(['currentRevision', 'sector:id,code,name', 'latestDecision'])))->response()->setStatusCode($created ? 201 : 200);
+        return (new SubmissionResource($submission->load(SubmissionService::RESOURCE_RELATIONS)))->response()->setStatusCode($created ? 201 : 200);
     }
 
     public function correct(SubmissionRequest $request, Submission $submission): SubmissionResource
     {
         $corrected = $this->submissions->correct($submission, $this->participant($request), $request->safe()->except('photo'), $request->file('photo'), $this->user($request));
 
-        return new SubmissionResource($corrected->load(['currentRevision', 'sector:id,code,name', 'latestDecision']));
+        return new SubmissionResource($corrected->load(SubmissionService::RESOURCE_RELATIONS));
     }
 
-    /** Sector and excluded zones for the checks made on the phone, offline included. */
+    /** Commune, neighbourhoods and excluded zones for the checks made on the phone, offline included. */
     public function territory(Request $request): JsonResponse
     {
         return response()->json(['data' => $this->submissions->territory($this->participant($request))]);

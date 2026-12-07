@@ -5,7 +5,7 @@ namespace Tests\Feature\Contest;
 use App\Models\User;
 use App\Modules\ContestCore\Models\ContestCity;
 use App\Modules\ContestCore\Models\ContestSchool;
-use App\Modules\ContestTerritory\Models\Sector;
+use App\Modules\ContestTerritory\Models\ContestCommune;
 use App\Modules\Districts\Models\District;
 use App\Modules\Regions\Models\Region;
 use App\Modules\UrbanInfrastructure\Enums\FacilityCategory;
@@ -33,24 +33,19 @@ class ContestReferenceDataTest extends TestCase
         $this->assertDatabaseHas('contest_cities', ['display_name' => 'Arta']);
     }
 
-    public function test_cities_are_public_with_their_published_sectors_and_communes(): void
+    public function test_cities_are_public_with_their_communes_and_open_communes(): void
     {
         $city = ContestCity::factory()->create(['display_name' => 'Ville test']);
-        District::factory()->count(2)->create(['region_id' => $city->region_id]);
-        Sector::factory()->create(['city_id' => $city->id]);
-        Sector::factory()->published()->create(['city_id' => $city->id]);
+        District::factory()->create(['region_id' => $city->region_id]);
+        ContestCommune::factory()->create(['city_id' => $city->id]);
+        ContestCommune::factory()->open()->create(['city_id' => $city->id]);
 
         $this->getJson('/api/v1/contest/cities')
             ->assertOk()
             ->assertJsonPath('data.0.name', 'Ville test')
-            ->assertJsonPath('data.0.communes_count', 2)
-            ->assertJsonPath('data.0.published_sectors_count', 1)
-            ->assertJsonMissingPath('data.0.sectors_count');
-        $this->getJson("/api/v1/contest/cities/{$city->id}/communes")->assertOk()->assertJsonCount(2, 'data');
-
-        $this->actingAs(User::factory()->cartographer()->create())
-            ->getJson('/api/v1/contest/cities')
-            ->assertJsonPath('data.0.sectors_count', 2);
+            ->assertJsonPath('data.0.communes_count', 3)
+            ->assertJsonPath('data.0.open_communes_count', 1);
+        $this->getJson("/api/v1/contest/cities/{$city->id}/communes")->assertOk()->assertJsonCount(3, 'data');
     }
 
     public function test_an_administrator_opens_registrations_and_the_change_is_journaled(): void

@@ -25,10 +25,10 @@ class ParticipantProfileResource extends JsonResource
     public function toArray(Request $request): array
     {
         /** @var ContestParticipant|null $participant */
-        $participant = $this->participant()->with(['city', 'school', 'membership.team.members.participant', 'reservation.sector'])->first();
+        $participant = $this->participant()->with(['city', 'school', 'membership.team.members.participant', 'reservation.commune.district:id,name', 'reservation.neighborhood:id,name'])->first();
         $team = $participant?->membership?->team;
         /** @var ContestReservation|null $reservation */
-        $reservation = $team !== null ? $team->reservation()->with('sector')->first() : $participant?->reservation;
+        $reservation = $team !== null ? $team->reservation()->with(['commune.district:id,name', 'neighborhood:id,name'])->first() : $participant?->reservation;
 
         return [
             'phone' => $this->phone,
@@ -57,7 +57,8 @@ class ParticipantProfileResource extends JsonResource
                 ])->all(),
             ],
             'reservation' => $reservation === null ? null : [
-                'sector' => ['id' => $reservation->sector_id, 'code' => $reservation->sector->code, 'name' => $reservation->sector->name],
+                'commune' => ['id' => $reservation->commune_id, 'name' => $reservation->commune->journalLabel()],
+                'neighborhood' => $reservation->neighborhood ? ['id' => $reservation->neighborhood->id, 'name' => $reservation->neighborhood->name] : null,
                 'by_team' => $reservation->team_id !== null,
             ],
         ];

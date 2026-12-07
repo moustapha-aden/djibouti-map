@@ -39,7 +39,7 @@ class ModerationService
     ) {}
 
     /**
-     * @param  array{status?: string|null, city_id?: int|null, sector_id?: int|null}  $filters
+     * @param  array{status?: string|null, city_id?: int|null, commune_id?: int|null}  $filters
      * @return LengthAwarePaginator<int, Submission>
      */
     public function queue(array $filters): LengthAwarePaginator
@@ -49,9 +49,9 @@ class ModerationService
         return Submission::query()
             ->where('status', '!=', SubmissionStatus::Refused->value)
             ->when($status !== '' && $status !== null, fn ($query) => $query->where('status', $status))
-            ->when($filters['sector_id'] ?? null, fn ($query, $sectorId) => $query->where('sector_id', $sectorId))
-            ->when($filters['city_id'] ?? null, fn ($query, $cityId) => $query->whereHas('sector', fn ($sector) => $sector->where('city_id', $cityId)))
-            ->with(['currentRevision', 'sector:id,code,name,city_id', 'participant:id,pseudonym,guardian_consent_status'])
+            ->when($filters['commune_id'] ?? null, fn ($query, $communeId) => $query->where('commune_id', $communeId))
+            ->when($filters['city_id'] ?? null, fn ($query, $cityId) => $query->whereHas('commune', fn ($commune) => $commune->where('city_id', $cityId)))
+            ->with(['currentRevision', 'commune.district:id,name', 'neighborhood:id,name', 'participant:id,pseudonym,guardian_consent_status'])
             // Waiting the longest first; a corrected photo goes back at its new date.
             ->orderBy('updated_at')
             ->orderBy('id')
@@ -80,13 +80,13 @@ class ModerationService
     /**
      * Checks of the current shot.
      *
-     * @return array{distance_to_sector_m: float|null, gps_tolerance_respected: bool|null, accuracy_m: float|null, accuracy_good: bool|null, in_excluded_zone: bool, duplicates: list<array{id: int, title: string, pseudonym: string, distance_m: float, minutes_apart: int}>}
+     * @return array{distance_to_commune_m: float|null, gps_tolerance_respected: bool|null, accuracy_m: float|null, accuracy_good: bool|null, in_excluded_zone: bool, duplicates: list<array{id: int, title: string, pseudonym: string, distance_m: float, minutes_apart: int}>}
      */
     public function checks(Submission $submission): array
     {
         $revision = $submission->currentRevision;
         $accuracy = $revision?->accuracy_m !== null ? (float) $revision->accuracy_m : null;
-        $distance = $revision?->distance_to_sector_m !== null ? (float) $revision->distance_to_sector_m : null;
+        $distance = $revision?->distance_to_commune_m !== null ? (float) $revision->distance_to_commune_m : null;
 
         $duplicates = $revision === null ? [] : DB::select(
             "SELECT s2.id, s2.title, p.pseudonym,
@@ -105,7 +105,7 @@ class ModerationService
         );
 
         return [
-            'distance_to_sector_m' => $distance,
+            'distance_to_commune_m' => $distance,
             'gps_tolerance_respected' => $distance === null ? null : $distance <= $this->settings->gpsToleranceMeters(),
             'accuracy_m' => $accuracy,
             'accuracy_good' => $accuracy === null ? null : $accuracy <= self::GOOD_ACCURACY_M,
@@ -121,27 +121,27 @@ class ModerationService
     }
 
     /**
-     * Point of the shot and outline of the sector version it was checked against (map of the panel).
+     * Point of the shot and outline of the commune (district of the map) for the panel's map.
      *
-     * @return array{point: array<string, mixed>|null, sector: array<string, mixed>|null}
+     * @return array{point: array<string, mixed>|null, commune: array<string, mixed>|null}
      */
     public function geometries(Submission $submission): array
     {
         $revision = $submission->currentRevision;
         if ($revision === null) {
-            return ['point' => null, 'sector' => null];
+            return ['point' => null, 'commune' => null];
         }
         $row = DB::selectOne(
-            'SELECT ST_AsGeoJSON(r.location, 7) AS point, ST_AsGeoJSON(v.geometry, 6) AS sector
+            'SELECT ST_AsGeoJSON(r.location, 7) AS point,
+                    (SELECT ST_AsGeoJSON(d.geometry, 6) FROM contest_communes cc JOIN districts d ON d.id = cc.district_id WHERE cc.id = ?) AS commune
              FROM contest_submission_revisions r
-             LEFT JOIN contest_sector_versions v ON v.id = r.sector_version_id
              WHERE r.id = ?',
-            [$revision->id],
+            [$submission->commune_id, $revision->id],
         );
 
         return [
             'point' => $row?->point ? json_decode($row->point, true) : null,
-            'sector' => $row?->sector ? json_decode($row->sector, true) : null,
+            'commune' => $row?->commune ? json_decode($row->commune, true) : null,
         ];
     }
 

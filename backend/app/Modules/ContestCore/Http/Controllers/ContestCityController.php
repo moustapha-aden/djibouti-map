@@ -7,11 +7,8 @@ use App\Modules\Administration\Services\AuditLogger;
 use App\Modules\ContestCore\Http\Requests\UpdateContestCityRequest;
 use App\Modules\ContestCore\Http\Resources\ContestCityResource;
 use App\Modules\ContestCore\Models\ContestCity;
-use App\Modules\ContestTerritory\Enums\SectorStatus;
-use App\Modules\ContestTerritory\Support\TerritoryAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
@@ -20,16 +17,13 @@ use Illuminate\Support\Facades\DB;
  */
 class ContestCityController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(): AnonymousResourceCollection
     {
         $counts = [
             'communes',
             'schools',
-            'sectors as published_sectors_count' => fn (Builder $query) => $query->where('status', SectorStatus::Published->value),
+            'contestCommunes as open_communes_count' => fn (Builder $query) => $query->where('is_open', true),
         ];
-        if (TerritoryAccess::canSeeAll($request->user('sanctum'))) {
-            $counts[] = 'sectors';
-        }
 
         return ContestCityResource::collection(
             ContestCity::query()->with('region:id,name')->withCount($counts)->orderBy('display_name')->get(),

@@ -6,7 +6,7 @@ use Illuminate\Http\JsonResponse;
 use RuntimeException;
 
 /**
- * Raised when deleting a sector (or another territory record) still referenced by
+ * Raised when deleting a territory record (a school…) still referenced by
  * reservations, photos or schools: the database refuses it (ON DELETE RESTRICT).
  */
 class TerritoryInUseException extends RuntimeException

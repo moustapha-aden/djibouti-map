@@ -3,6 +3,7 @@ import { LngLatBounds, type GeoJSONSource, type Map as MapLibreMap } from "mapli
 import { useEffect } from "react";
 
 import type { ModerationItem } from "@/types/contest";
+import type { AreaGeometry, Position } from "@/types/geography";
 
 import { useMap } from "./useMap";
 
@@ -10,8 +11,8 @@ import { useMap } from "./useMap";
 const SOURCE = "dm-contest-moderation";
 
 const LAYERS = [
-  { id: "dm-contest-moderation-sector-fill", type: "fill", source: SOURCE, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#12ad2b", "fill-opacity": 0.12 } },
-  { id: "dm-contest-moderation-sector-line", type: "line", source: SOURCE, filter: ["==", ["geometry-type"], "Polygon"], paint: { "line-color": "#12ad2b", "line-width": 2.5 } },
+  { id: "dm-contest-moderation-commune-fill", type: "fill", source: SOURCE, filter: ["!=", ["geometry-type"], "Point"], paint: { "fill-color": "#12ad2b", "fill-opacity": 0.08 } },
+  { id: "dm-contest-moderation-commune-line", type: "line", source: SOURCE, filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": "#12ad2b", "line-width": 2.5 } },
   {
     id: "dm-contest-moderation-point",
     type: "circle",
@@ -25,9 +26,13 @@ type Collection = { type: "FeatureCollection"; features: { type: "Feature"; prop
 
 function collectionOf(item: ModerationItem | null): Collection {
   const features: Collection["features"] = [];
-  if (item?.geometry?.sector) features.push({ type: "Feature", properties: {}, geometry: item.geometry.sector });
+  if (item?.geometry?.commune) features.push({ type: "Feature", properties: {}, geometry: item.geometry.commune });
   if (item?.geometry?.point) features.push({ type: "Feature", properties: {}, geometry: item.geometry.point });
   return { type: "FeatureCollection", features };
+}
+
+function positionsOf(geometry: AreaGeometry): Position[] {
+  return geometry.type === "Polygon" ? geometry.coordinates.flat() : geometry.coordinates.flat(2);
 }
 
 function removeAll(map: MapLibreMap) {
@@ -36,8 +41,9 @@ function removeAll(map: MapLibreMap) {
 }
 
 /**
- * Moderation panel: the sector version the photo was checked against (green) and the place of
- * the shot (red point), framed on the main map. Removed when the panel closes.
+ * Moderation panel: the commune of the photo (outline of the map, green) and the place of the
+ * shot (red point). The view centres on the shot (a commune can be large), or frames the commune
+ * when there is no point. Removed when the panel closes.
  */
 export function useModerationMapLayers(item: ModerationItem | null) {
   const { map } = useMap();
@@ -53,10 +59,13 @@ export function useModerationMapLayers(item: ModerationItem | null) {
         if (!map.getLayer(layer.id)) map.addLayer(layer);
       });
 
-      const bounds = new LngLatBounds();
-      item?.geometry?.sector?.coordinates.flat().forEach((point) => bounds.extend(point));
-      if (item?.geometry?.point) bounds.extend(item.geometry.point.coordinates);
-      if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 60, maxZoom: 18 });
+      if (item?.geometry?.point) {
+        map.easeTo({ center: item.geometry.point.coordinates, zoom: Math.max(map.getZoom(), 16) });
+      } else if (item?.geometry?.commune) {
+        const bounds = new LngLatBounds();
+        positionsOf(item.geometry.commune).forEach((point) => bounds.extend(point));
+        if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 60, maxZoom: 16 });
+      }
     };
     if (map.isStyleLoaded()) apply();
     else map.once("idle", apply);

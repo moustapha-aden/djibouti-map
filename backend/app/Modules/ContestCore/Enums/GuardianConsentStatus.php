@@ -18,7 +18,7 @@ enum GuardianConsentStatus: string
         };
     }
 
-    /** A participant may reserve a sector (and later send photos) only when true. */
+    /** A participant may reserve a commune (and later send photos) only when true. */
     public function allowsParticipation(): bool
     {
         return $this !== self::Pending;

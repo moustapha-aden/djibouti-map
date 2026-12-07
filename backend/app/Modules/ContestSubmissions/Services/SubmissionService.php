@@ -22,13 +22,16 @@ use Throwable;
 
 /**
  * Reception of the contest photos. The phone already checked the position, but the server
- * computes everything again (distance to the sector in metres, excluded zones, cap,
+ * computes everything again (distance to the commune in metres, excluded zones, cap,
  * reservation): what fails is kept as « Refusée » with its reason, without the photo.
  * Sending the same client_uuid twice never creates a duplicate (offline retries).
  */
 class SubmissionService
 {
     public const DISK = 'local';
+
+    /** Relations shown by SubmissionResource. */
+    public const RESOURCE_RELATIONS = ['currentRevision', 'commune.district:id,name', 'neighborhood:id,name', 'latestDecision'];
 
     private const PHOTO_DIRECTORY = 'contest/photos';
 
@@ -37,7 +40,7 @@ class SubmissionService
     private const THUMBNAIL_SIDE = 480;
 
     /** Record fields written in the journal (never the story text or the position). */
-    private const JOURNAL_FIELDS = ['category', 'title', 'status', 'refusal_reason', 'sector_id'];
+    private const JOURNAL_FIELDS = ['category', 'title', 'status', 'refusal_reason', 'commune_id', 'neighborhood_id'];
 
     public function __construct(
         private readonly ContestSettings $settings,
@@ -45,7 +48,7 @@ class SubmissionService
     ) {}
 
     /**
-     * @param  array{client_uuid: string, category: string, title: string, local_name?: string|null, local_language?: string|null, story: string, people_declaration: string, longitude: float, latitude: float, accuracy_m?: float|null, captured_at: string}  $data
+     * @param  array{client_uuid: string, category: string, title: string, neighborhood_id?: int|null, local_name?: string|null, local_language?: string|null, story: string, people_declaration: string, longitude: float, latitude: float, accuracy_m?: float|null, captured_at: string}  $data
      * @return array{submission: Submission, created: bool}
      */
     public function submit(ContestParticipant $participant, array $data, UploadedFile $photo, User $actor): array
@@ -70,12 +73,13 @@ class SubmissionService
 
                 $teamId = $participant->membership()->value('team_id');
                 $reservation = $this->groupReservation($participant, $teamId);
-                $checks = $this->checks($reservation?->sector_id, (int) $participant->city_id, (float) $data['longitude'], (float) $data['latitude']);
+                $neighborhoodId = $reservation === null ? null : $this->neighborhood($reservation->commune_id, $data['neighborhood_id'] ?? $reservation->neighborhood_id);
+                $checks = $this->checks($reservation?->commune_id, (int) $participant->city_id, (float) $data['longitude'], (float) $data['latitude']);
 
                 $refusal = match (true) {
                     $reservation === null => RefusalReason::NoReservation,
                     $checks['in_excluded_zone'] => RefusalReason::ExcludedZone,
-                    $checks['distance'] === null || $checks['distance'] > $this->settings->gpsToleranceMeters() => RefusalReason::OutsideSector,
+                    $checks['distance'] === null || $checks['distance'] > $this->settings->gpsToleranceMeters() => RefusalReason::OutsideCommune,
                     $this->countedPhotos($participant) >= $this->settings->maxPhotosPerParticipant() => RefusalReason::CapReached,
                     default => null,
                 };
@@ -85,7 +89,8 @@ class SubmissionService
                     'client_uuid' => $data['client_uuid'],
                     'participant_id' => $participant->id,
                     'team_id' => $teamId,
-                    'sector_id' => $reservation?->sector_id,
+                    'commune_id' => $reservation?->commune_id,
+                    'neighborhood_id' => $neighborhoodId,
                     'category' => $data['category'],
                     'title' => $data['title'],
                     'local_name' => $data['local_name'] ?? null,
@@ -104,7 +109,7 @@ class SubmissionService
 
                 $this->audit->record($refusal === null ? 'submitted' : 'refused', 'contest_submission', $submission->id, $submission->journalLabel(), [
                     ...AuditLogger::snapshot($submission->getAttributes(), self::JOURNAL_FIELDS),
-                    'distance_to_sector_m' => $checks['distance'] !== null ? round($checks['distance'], 1) : null,
+                    'distance_to_commune_m' => $checks['distance'] !== null ? round($checks['distance'], 1) : null,
                     'photo' => $refusal === null ? 'ajoutée' : 'non conservée',
                 ], actor: $actor);
 
@@ -122,7 +127,7 @@ class SubmissionService
      * Correction asked by a moderator: the record is kept, the text can be edited and, with a
      * new photo, a new revision is added (question Q6). A new shot must pass the checks again.
      *
-     * @param  array{category?: string, title?: string, local_name?: string|null, local_language?: string|null, story?: string, people_declaration?: string, longitude?: float, latitude?: float, accuracy_m?: float|null, captured_at?: string}  $data
+     * @param  array{category?: string, title?: string, neighborhood_id?: int|null, local_name?: string|null, local_language?: string|null, story?: string, people_declaration?: string, longitude?: float, latitude?: float, accuracy_m?: float|null, captured_at?: string}  $data
      */
     public function correct(Submission $submission, ContestParticipant $participant, array $data, ?UploadedFile $photo, User $actor): Submission
     {
@@ -139,14 +144,18 @@ class SubmissionService
                 $submission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
                 $text = array_intersect_key($data, array_flip(['category', 'title', 'local_name', 'local_language', 'story', 'people_declaration']));
                 $submission->forceFill($text);
+                if (array_key_exists('neighborhood_id', $data) && $submission->commune_id !== null) {
+                    $submission->neighborhood_id = $this->neighborhood($submission->commune_id, $data['neighborhood_id']);
+                    $text['neighborhood_id'] = $submission->neighborhood_id;
+                }
 
                 if ($photo !== null) {
-                    $checks = $this->checks($submission->sector_id, (int) $participant->city_id, (float) $data['longitude'], (float) $data['latitude']);
+                    $checks = $this->checks($submission->commune_id, (int) $participant->city_id, (float) $data['longitude'], (float) $data['latitude']);
                     if ($checks['in_excluded_zone']) {
                         throw ValidationException::withMessages(['photo' => RefusalReason::ExcludedZone->label()]);
                     }
                     if ($checks['distance'] === null || $checks['distance'] > $this->settings->gpsToleranceMeters()) {
-                        throw ValidationException::withMessages(['photo' => RefusalReason::OutsideSector->label()]);
+                        throw ValidationException::withMessages(['photo' => RefusalReason::OutsideCommune->label()]);
                     }
                     $revision = $submission->current_revision + 1;
                     $stored = $this->storePhoto($photo, "{$submission->client_uuid}-r{$revision}");
@@ -178,7 +187,7 @@ class SubmissionService
     {
         return Submission::query()
             ->where('participant_id', $participant->id)
-            ->with(['currentRevision', 'sector:id,code,name', 'latestDecision'])
+            ->with(self::RESOURCE_RELATIONS)
             ->latest('id')
             ->get();
     }
@@ -190,21 +199,32 @@ class SubmissionService
     }
 
     /**
-     * Sector to photograph and excluded zones, kept on the phone for the offline checks.
+     * Commune to photograph (outline of the map), its neighbourhoods and the excluded zones,
+     * kept on the phone for the offline checks.
      *
-     * @return array{sector: array<string, mixed>|null, excluded_zones: list<array<string, mixed>>, gps_tolerance_m: int, max_photos: int, photos_counted: int}
+     * @return array{commune: array{id: int, name: string, neighborhood_id: int|null, geometry: array<string, mixed>|null, neighborhoods: list<array{id: int, name: string}>}|null, excluded_zones: list<array<string, mixed>>, gps_tolerance_m: int, max_photos: int, photos_counted: int}
      */
     public function territory(ContestParticipant $participant): array
     {
         $teamId = $participant->membership()->value('team_id');
         $reservation = $this->groupReservation($participant, $teamId);
-        $sector = null;
+        $commune = null;
         if ($reservation !== null) {
             $row = DB::selectOne(
-                'SELECT s.id, s.code, s.name, s.version, ST_AsGeoJSON(s.geometry, 6) AS geometry FROM contest_sectors s WHERE s.id = ?',
-                [$reservation->sector_id],
+                'SELECT cc.id, d.id AS district_id, d.name, ST_AsGeoJSON(d.geometry, 6) AS geometry
+                 FROM contest_communes cc JOIN districts d ON d.id = cc.district_id WHERE cc.id = ?',
+                [$reservation->commune_id],
             );
-            $sector = $row ? ['id' => (int) $row->id, 'code' => $row->code, 'name' => $row->name, 'version' => (int) $row->version, 'geometry' => json_decode($row->geometry, true)] : null;
+            $commune = $row ? [
+                'id' => (int) $row->id,
+                'name' => $row->name,
+                'neighborhood_id' => $reservation->neighborhood_id,
+                'geometry' => $row->geometry !== null ? json_decode($row->geometry, true) : null,
+                'neighborhoods' => array_map(
+                    fn (object $neighborhood): array => ['id' => (int) $neighborhood->id, 'name' => $neighborhood->name],
+                    DB::select('SELECT id, name FROM neighborhoods WHERE district_id = ? ORDER BY name', [$row->district_id]),
+                ),
+            ] : null;
         }
         $zones = DB::select(
             'SELECT name, ST_AsGeoJSON(geometry, 6) AS geometry FROM contest_excluded_zones WHERE city_id IS NULL OR city_id = ? ORDER BY id',
@@ -212,7 +232,7 @@ class SubmissionService
         );
 
         return [
-            'sector' => $sector,
+            'commune' => $commune,
             'excluded_zones' => array_map(fn (object $zone): array => ['name' => $zone->name, 'geometry' => json_decode($zone->geometry, true)], $zones),
             'gps_tolerance_m' => $this->settings->gpsToleranceMeters(),
             'max_photos' => $this->settings->maxPhotosPerParticipant(),
@@ -220,7 +240,7 @@ class SubmissionService
         ];
     }
 
-    /** True when the group already sent photos with its reservation (question Q2: it can no longer change sector). */
+    /** True when the group already sent photos with its reservation (question Q2: it can no longer change commune). */
     public static function groupHasPhotos(ContestParticipant $participant, ?int $teamId): bool
     {
         return Submission::query()
@@ -237,18 +257,40 @@ class SubmissionService
     }
 
     /**
-     * Distance (metres, 0 inside) to the current version of the sector and excluded zones.
-     *
-     * @return array{sector_version_id: int|null, distance: float|null, in_excluded_zone: bool}
+     * Neighbourhood named by the participant: one of the commune's neighbourhoods, required when
+     * the commune has some on the map (a name only: it is not checked against the position).
      */
-    private function checks(?int $sectorId, int $cityId, float $longitude, float $latitude): array
+    private function neighborhood(int $communeId, mixed $neighborhoodId): ?int
+    {
+        $districtId = (int) DB::table('contest_communes')->where('id', $communeId)->value('district_id');
+        $choices = DB::table('neighborhoods')->where('district_id', $districtId)->pluck('id')->map(fn ($id): int => (int) $id);
+        if ($neighborhoodId === null || $neighborhoodId === '') {
+            if ($choices->isNotEmpty()) {
+                throw ValidationException::withMessages(['neighborhood_id' => 'Choisissez le quartier où la photo a été prise.']);
+            }
+
+            return null;
+        }
+        if (! $choices->contains((int) $neighborhoodId)) {
+            throw ValidationException::withMessages(['neighborhood_id' => 'Ce quartier n\'appartient pas à votre commune.']);
+        }
+
+        return (int) $neighborhoodId;
+    }
+
+    /**
+     * Distance (metres, 0 inside) to the commune outline (district of the map) and excluded zones.
+     *
+     * @return array{distance: float|null, in_excluded_zone: bool}
+     */
+    private function checks(?int $communeId, int $cityId, float $longitude, float $latitude): array
     {
         $point = 'ST_SetSRID(ST_MakePoint(?, ?), 4326)';
-        $version = $sectorId === null ? null : DB::selectOne(
-            "SELECT v.id, ST_Distance(v.geometry::geography, {$point}::geography) AS distance
-             FROM contest_sector_versions v JOIN contest_sectors s ON s.id = v.sector_id AND v.version = s.version
-             WHERE s.id = ?",
-            [$longitude, $latitude, $sectorId],
+        $commune = $communeId === null ? null : DB::selectOne(
+            "SELECT ST_Distance(d.geometry::geography, {$point}::geography) AS distance
+             FROM contest_communes cc JOIN districts d ON d.id = cc.district_id
+             WHERE cc.id = ? AND d.geometry IS NOT NULL",
+            [$longitude, $latitude, $communeId],
         );
         $inZone = (bool) DB::selectOne(
             "SELECT EXISTS (SELECT 1 FROM contest_excluded_zones WHERE (city_id IS NULL OR city_id = ?) AND ST_Intersects(geometry, {$point})) AS inside",
@@ -256,15 +298,14 @@ class SubmissionService
         )->inside;
 
         return [
-            'sector_version_id' => $version !== null ? (int) $version->id : null,
-            'distance' => $version !== null ? (float) $version->distance : null,
+            'distance' => $commune !== null ? (float) $commune->distance : null,
             'in_excluded_zone' => $inZone,
         ];
     }
 
     /**
      * @param  array<string, mixed>  $data
-     * @param  array{sector_version_id: int|null, distance: float|null, in_excluded_zone: bool}  $checks
+     * @param  array{distance: float|null, in_excluded_zone: bool}  $checks
      * @param  array{photo?: string, thumbnail?: string, sha256?: string}  $stored
      */
     private function createRevision(Submission $submission, int $revision, array $data, array $checks, array $stored): void
@@ -280,8 +321,7 @@ class SubmissionService
             'accuracy_m' => $data['accuracy_m'] ?? null,
             'captured_at' => Carbon::parse($data['captured_at']),
             'received_at' => now(),
-            'sector_version_id' => $checks['sector_version_id'],
-            'distance_to_sector_m' => $checks['distance'] !== null ? round($checks['distance'], 1) : null,
+            'distance_to_commune_m' => $checks['distance'] !== null ? round($checks['distance'], 1) : null,
             'in_excluded_zone' => $checks['in_excluded_zone'],
         ])->save();
     }

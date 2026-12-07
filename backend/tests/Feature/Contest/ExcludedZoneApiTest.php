@@ -5,7 +5,6 @@ namespace Tests\Feature\Contest;
 use App\Models\User;
 use App\Modules\ContestCore\Models\ContestCity;
 use App\Modules\ContestTerritory\Models\ExcludedZone;
-use App\Modules\ContestTerritory\Models\Sector;
 use App\Modules\Users\Enums\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\GeometryFixtures;
@@ -57,29 +56,5 @@ class ExcludedZoneApiTest extends TestCase
                 ->assertJsonCount(2, 'data');
         }
         $this->getJson('/api/v1/contest/excluded-zones/geojson')->assertOk()->assertJsonCount(3, 'features');
-    }
-
-    public function test_overlaps_with_sectors_and_excluded_zones_are_reported_but_shared_edges_are_not(): void
-    {
-        $city = ContestCity::factory()->create();
-        $a = Sector::factory()->square(43.140, 11.580, 0.010)->create(['city_id' => $city->id, 'code' => 'TST-A']);
-        $b = Sector::factory()->square(43.145, 11.580, 0.010)->create(['city_id' => $city->id, 'code' => 'TST-B']);
-        Sector::factory()->square(43.160, 11.580, 0.010)->create(['city_id' => $city->id, 'code' => 'TST-C']);
-        Sector::factory()->square(43.170, 11.580, 0.010)->create(['city_id' => $city->id, 'code' => 'TST-D']);
-        $zone = ExcludedZone::factory()->square(43.165, 11.585, 0.002)->create(['name' => 'Zone test port']);
-
-        $this->getJson('/api/v1/contest/sectors/overlaps')->assertUnauthorized();
-        $this->actingAs(User::factory()->pilot()->create())->getJson('/api/v1/contest/sectors/overlaps')->assertForbidden();
-
-        $overlaps = $this->actingAs(User::factory()->cartographer()->create())
-            ->getJson("/api/v1/contest/sectors/overlaps?city_id={$city->id}")
-            ->assertOk()
-            ->json('data');
-
-        // A overlaps B; C and D only share an edge; C contains part of the port zone.
-        $this->assertCount(2, $overlaps);
-        $this->assertSame(['sector', $a->id, $b->id], [$overlaps[0]['kind'], $overlaps[0]['sector']['id'], $overlaps[0]['other']['id']]);
-        $this->assertSame(['excluded_zone', 'TST-C', $zone->id], [$overlaps[1]['kind'], $overlaps[1]['sector']['code'], $overlaps[1]['other']['id']]);
-        $this->assertGreaterThan(1, $overlaps[0]['area_m2']);
     }
 }

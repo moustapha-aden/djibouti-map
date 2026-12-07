@@ -22,7 +22,7 @@ function messageOf(error: HttpError): string {
 /**
  * Sends the participant's pending photos, oldest first, one at a time. Stops at the first
  * network error, server error or lost session (the photos stay in line for the next try).
- * A photo the server refuses (outside the sector…) is accepted, then listed with its reason.
+ * A photo the server refuses (outside the commune…) is accepted, then listed with its reason.
  * Only one sync runs at a time; a second call gets the running one.
  */
 export function syncPendingSubmissions(userId: number): Promise<SyncResult> {

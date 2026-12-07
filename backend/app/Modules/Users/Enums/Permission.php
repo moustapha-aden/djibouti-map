@@ -26,7 +26,7 @@ enum Permission: string
     /** Read the activity journal. */
     case ViewAuditLogs = 'view-audit-logs';
 
-    /** Contest « Ma ville, mon patrimoine »: register, join a team, reserve a sector, send photos. */
+    /** Contest « Ma ville, mon patrimoine »: register, join a team, reserve a commune, send photos. */
     case ContestParticipate = 'contest-participate';
 
     /** Contest: follow the participants of one's own school, approve parental consents. */
@@ -38,7 +38,7 @@ enum Permission: string
     /** Contest: score the validated photos (anonymous). Reserved to jurors, never administrators. */
     case ContestJudge = 'contest-judge';
 
-    /** Contest: draw sectors and excluded zones. */
+    /** Contest: places and opening of the communes, excluded zones. */
     case ContestMap = 'contest-map';
 
     /** Contest: read-only dashboard of the contest. */

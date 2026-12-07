@@ -5,7 +5,7 @@ namespace App\Modules\ContestSubmissions\Enums;
 /** Status of a photo, as the participant sees it ("waiting for network" exists only on the phone). */
 enum SubmissionStatus: string
 {
-    /** Automatic check at reception failed (outside the sector, excluded zone, cap, no reservation). */
+    /** Automatic check at reception failed (outside the commune, excluded zone, cap, no reservation). */
     case Refused = 'refused';
     case Submitted = 'submitted';
     case Validated = 'validated';

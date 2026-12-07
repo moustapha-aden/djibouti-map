@@ -1,10 +1,10 @@
-import type { AreaGeometry, MultiPolygonGeometry, PolygonGeometry, Position } from "./geography";
+import type { AreaGeometry, MultiPolygonGeometry, Position } from "./geography";
 
 /** Public configuration of the contest « Ma ville, mon patrimoine » (GET /v1/contest/config). */
 export interface ContestConfig {
   /** No SMS is really sent: codes are shown in the banner at the top of the screen. */
   sms_simulated: boolean;
-  /** Distance (metres) allowed outside one's sector when taking a photo. */
+  /** Distance (metres) allowed outside one's commune when taking a photo. */
   gps_tolerance_m: number;
   max_photos_per_participant: number;
   judging_open: boolean;
@@ -26,40 +26,34 @@ export type ContestCityId = "djibouti" | "ali-sabieh" | "arta" | "dikhil" | "obo
 
 /* ---------- Territory and reference data (lot 1) ---------- */
 
-export type SectorStatus = "draft" | "pending_commune" | "published";
-
-/** Contest sector: hand-drawn working zone, not an administrative boundary. */
-export interface Sector {
-  id: number;
-  code: string;
-  name: string;
+/**
+ * Commune of a contest city: a district of the map plus the contest's settings. The outline is
+ * the district's own geometry. `commune_id` is null until the staff first changes the commune.
+ */
+export interface ContestCommuneRow {
+  district_id: number;
+  commune_id: number | null;
   city_id: number;
-  district: { id: number; name: string } | null;
-  capacity: number;
-  status: SectorStatus;
-  status_label: string;
-  version: number;
-  area_m2: number | null;
-  /** Present on the detail (GET /contest/sectors/{id}), absent from the list. */
-  geometry?: PolygonGeometry;
-  updated_at: string | null;
+  city_name: string;
+  name: string;
+  capacity: number | null;
+  is_open: boolean;
+  taken: number;
+  remaining: number | null;
+  neighborhoods_count: number;
+  has_geometry: boolean;
+  /** Only in the participant's list (GET /contest/reservation/communes): to choose after the commune. */
+  neighborhoods?: { id: number; name: string }[];
 }
 
-export interface SectorInput {
-  code: string;
-  name: string;
-  city_id: number;
-  district_id: number | null;
-  capacity: number;
-  geometry: PolygonGeometry;
+export interface ContestCommuneInput {
+  capacity?: number;
+  is_open?: boolean;
 }
 
-export interface SectorVersion {
-  version: number;
-  area_m2: number;
-  author: string | null;
-  created_at: string;
-  geometry: PolygonGeometry;
+export interface ContestCommuneCollection {
+  type: "FeatureCollection";
+  features: { type: "Feature"; properties: ContestCommuneRow; geometry: AreaGeometry | null }[];
 }
 
 export type ExclusionReason = "airport" | "port" | "military" | "other";
@@ -83,13 +77,6 @@ export interface ExcludedZoneInput {
   geometry: AreaGeometry;
 }
 
-export interface SectorOverlap {
-  kind: "sector" | "excluded_zone";
-  sector: { id: number; code: string; name: string };
-  other: { id: number; code: string | null; name: string };
-  area_m2: number;
-}
-
 export interface ContestCity {
   id: number;
   name: string;
@@ -98,9 +85,7 @@ export interface ContestCity {
   registration_open: boolean;
   communes_count?: number;
   schools_count?: number;
-  published_sectors_count?: number;
-  /** Every sector, drafts included: contest staff only. */
-  sectors_count?: number;
+  open_communes_count?: number;
 }
 
 export interface ContestCommune {
@@ -140,7 +125,7 @@ export interface SchoolImportResult {
   skipped: number;
 }
 
-/** GeoJSON returned by /contest/sectors/geojson and /contest/excluded-zones/geojson. */
+/** GeoJSON returned by /contest/excluded-zones/geojson. */
 export interface ContestFeatureCollection {
   type: "FeatureCollection";
   features: { type: "Feature"; properties: Record<string, string | number | null>; geometry: AreaGeometry | null }[];
@@ -176,7 +161,7 @@ export interface ParticipantProfile {
     max_members: number;
     members: { name: string; is_me: boolean }[];
   } | null;
-  reservation: { sector: { id: number; code: string; name: string }; by_team: boolean } | null;
+  reservation: { commune: { id: number; name: string }; neighborhood: { id: number; name: string } | null; by_team: boolean } | null;
 }
 
 export interface RegistrationInput {
@@ -187,21 +172,6 @@ export interface RegistrationInput {
   school_id: number | null;
   rules_accepted: boolean;
   guardian_phone: string | null;
-}
-
-/** Published sector of the participant's city with its remaining places. */
-export interface ReservableSectorProperties {
-  id: number;
-  code: string;
-  name: string;
-  district: string | null;
-  capacity: number;
-  remaining: number;
-}
-
-export interface ReservableSectors {
-  type: "FeatureCollection";
-  features: { type: "Feature"; properties: ReservableSectorProperties; geometry: PolygonGeometry | null }[];
 }
 
 /** Participant as seen by a referent (or an administrator) checking parental consents. */
@@ -245,12 +215,13 @@ export interface Submission {
   withdrawn_reason: string | null;
   /** Reason and message of the moderation (photo to correct or rejected). */
   moderation?: { reason: string | null; message: string | null; needs_new_photo: boolean } | null;
-  sector: { id: number; code: string; name: string } | null;
+  commune: { id: number; name: string } | null;
+  neighborhood: { id: number; name: string } | null;
   revision: number;
   captured_at: string | null;
   received_at: string | null;
   accuracy_m: number | null;
-  distance_to_sector_m: number | null;
+  distance_to_commune_m: number | null;
   /** Private files, served to their author with the session cookie. */
   photo_url: string | null;
   thumbnail_url: string | null;
@@ -259,6 +230,8 @@ export interface Submission {
 
 /** Text of a photo record, as typed on the capture page. */
 export interface SubmissionFields {
+  /** Neighbourhood of the commune (required when the commune has some on the map). */
+  neighborhood_id: number | null;
   category: SubmissionCategory;
   title: string;
   local_name: string | null;
@@ -275,9 +248,10 @@ export interface ShotPosition {
   captured_at: string;
 }
 
-/** Sector to photograph and excluded zones, kept on the phone for the offline checks. */
+/** Commune to photograph, its neighbourhoods and the excluded zones, kept on the phone for the offline checks. */
 export interface ContestTerritory {
-  sector: { id: number; code: string; name: string; version: number; geometry: PolygonGeometry } | null;
+  /** neighborhood_id: neighbourhood chosen with the reservation, used to pre-fill each photo. */
+  commune: { id: number; name: string; neighborhood_id: number | null; geometry: AreaGeometry | null; neighborhoods: { id: number; name: string }[] } | null;
   excluded_zones: { name: string; geometry: AreaGeometry }[];
   gps_tolerance_m: number;
   max_photos: number;
@@ -301,7 +275,7 @@ export interface ModerationReasons {
 }
 
 export interface ModerationChecks {
-  distance_to_sector_m: number | null;
+  distance_to_commune_m: number | null;
   gps_tolerance_respected: boolean | null;
   accuracy_m: number | null;
   accuracy_good: boolean | null;
@@ -324,14 +298,15 @@ export interface ModerationItem {
   status: SubmissionStatus;
   status_label: string;
   revision: number;
-  sector: { id: number; code: string; name: string } | null;
+  commune: { id: number; name: string } | null;
+  neighborhood: { id: number; name: string } | null;
   captured_at: string | null;
   received_at: string | null;
   photo_url: string | null;
   thumbnail_url: string | null;
   /** Detail only. */
   checks?: ModerationChecks;
-  geometry?: { point: { type: "Point"; coordinates: Position } | null; sector: PolygonGeometry | null };
+  geometry?: { point: { type: "Point"; coordinates: Position } | null; commune: AreaGeometry | null };
   history?: { revision: number; decision: ModerationDecisionValue; decision_label: string; reason: string | null; message: string | null; created_at: string }[];
 }
 
@@ -363,7 +338,8 @@ export interface JuryPhoto {
   local_name: string | null;
   local_language_label: string | null;
   story: string;
-  sector: { code: string; name: string } | null;
+  commune: string | null;
+  neighborhood: string | null;
   /** [longitude, latitude] of the shot. */
   position: Position | null;
   photo_url: string | null;

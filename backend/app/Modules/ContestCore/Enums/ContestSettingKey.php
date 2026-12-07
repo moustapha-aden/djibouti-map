@@ -8,7 +8,7 @@ namespace App\Modules\ContestCore\Enums;
  */
 enum ContestSettingKey: string
 {
-    /** Distance (metres) allowed outside one's sector when taking a photo. */
+    /** Distance (metres) allowed outside one's commune when taking a photo. */
     case GpsToleranceM = 'gps_tolerance_m';
 
     /** Maximum number of photos per participant. */
@@ -46,7 +46,7 @@ enum ContestSettingKey: string
     {
         return match ($this) {
             self::GpsToleranceM => 30,
-            self::MaxPhotosPerParticipant => 10,
+            self::MaxPhotosPerParticipant => 5,
             self::JudgingOpen => false,
             self::RulesVersion => null,
             self::MaxTeamMembers => 5,

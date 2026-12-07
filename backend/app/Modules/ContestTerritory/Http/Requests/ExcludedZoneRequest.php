@@ -38,7 +38,7 @@ class ExcludedZoneRequest extends FormRequest
             'name' => [$required, 'string', 'max:150'],
             'reason' => [$required, Rule::enum(ExclusionReason::class)],
             'city_id' => ['sometimes', 'nullable', 'integer', Rule::exists('contest_cities', 'id')],
-            'geometry' => [$required, 'array', new ValidZoneGeometry(singlePolygon: false)],
+            'geometry' => [$required, 'array', new ValidZoneGeometry],
         ];
     }
 

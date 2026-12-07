@@ -47,7 +47,7 @@ function CityList({ cities, onChanged }: { cities: ContestCity[]; onChanged: () 
           <li key={city.id} className="px-1 py-1">
             <Switch
               label={city.name}
-              description={`${city.communes_count ?? 0} commune(s) · ${city.schools_count ?? 0} établissement(s) · ${city.published_sectors_count ?? 0} secteur(s) publié(s) · inscriptions ${city.registration_open ? "ouvertes" : "fermées"}`}
+              description={`${city.communes_count ?? 0} commune(s) · ${city.schools_count ?? 0} établissement(s) · ${city.open_communes_count ?? 0} ouverte(s) au concours · inscriptions ${city.registration_open ? "ouvertes" : "fermées"}`}
               checked={city.registration_open}
               onChange={(open) => void toggle(city, open)}
             />

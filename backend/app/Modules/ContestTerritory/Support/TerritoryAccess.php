@@ -7,8 +7,8 @@ use App\Modules\Users\Enums\Permission;
 
 /**
  * Who sees what of the contest territory.
- * - Published sectors are public (participants choose and book them).
- * - Draft / pending sectors and the excluded zones (outlines of airports, ports, military
+ * - Open communes are public (participants choose and book them).
+ * - Closed communes and the excluded zones (outlines of airports, ports, military
  *   sites) are shown to the contest staff only: cartographers, moderators, pilots, administrators.
  */
 final class TerritoryAccess

@@ -28,7 +28,7 @@ export const CONTEST_CATEGORIES = [
 
 export const CONTEST_STEPS = [
   { title: "S'inscrire", text: "Avec votre numéro de téléphone et un code reçu par SMS, sans mot de passe. Seul ou en équipe, avec votre établissement si vous êtes élève." },
-  { title: "Réserver un secteur", text: "Choisissez sur la carte un secteur de votre ville, dans la limite des places disponibles." },
+  { title: "Réserver une commune", text: "Choisissez sur la carte une commune de votre ville, dans la limite des places disponibles." },
   { title: "Photographier et raconter", text: "Prenez la photo dans l'application, sur place, puis racontez l'histoire du lieu et donnez son nom local." },
   { title: "Modération et jury", text: "Chaque photo est vérifiée, puis notée par un jury qui ne connaît pas son auteur." },
 ] as const;

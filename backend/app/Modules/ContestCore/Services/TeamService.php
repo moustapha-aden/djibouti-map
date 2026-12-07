@@ -117,7 +117,7 @@ class TeamService
         }
     }
 
-    /** Question Q2: photos sent alone tie the participant to their own sector. */
+    /** Question Q2: photos sent alone tie the participant to their own commune. */
     private function ensureNoSoloPhotos(ContestParticipant $participant): void
     {
         if (SubmissionService::groupHasPhotos($participant, null)) {

@@ -45,7 +45,7 @@ interface CameraPanelProps {
 
 /**
  * Camera opened in the page (rear lens, no gallery: the photo is taken on the spot) beside
- * the GPS measure. The shutter only works where the photo would be accepted (sector, excluded
+ * the GPS measure. The shutter only works where the photo would be accepted (commune, excluded
  * zones, cap): the server checks again anyway.
  */
 export function CameraPanel({ territory, queued, onShot, autoStart = false }: CameraPanelProps) {
@@ -87,7 +87,7 @@ export function CameraPanel({ territory, queued, onShot, autoStart = false }: Ca
   }, [autoStart, startCamera, stopCamera]);
 
   const best = position.best;
-  const sector = territory.sector;
+  const commune = territory.commune;
   const check = best ? checkPosition(territory, best.longitude, best.latitude, queued) : null;
   const canShoot = cameraOn && check?.ok === true && position.status !== "error";
 
@@ -155,7 +155,7 @@ export function CameraPanel({ territory, queued, onShot, autoStart = false }: Ca
           )}
           {check && (
             <p role="status" className={cn("mt-2 rounded-md p-2", check.ok ? "bg-heritage-green/10 text-heritage-green-deep" : "bg-heritage-red/10 text-heritage-red")}>
-              {check.ok && sector ? `Tu es dans ton secteur ${sector.code} · ${sector.name}.` : !check.ok ? check.message : null}
+              {check.ok && commune ? `Tu es dans ta commune ${commune.name}.` : !check.ok ? check.message : null}
             </p>
           )}
           <button type="button" onClick={restart} className="mt-2 flex items-center gap-1.5 text-heritage-sky-deep underline">

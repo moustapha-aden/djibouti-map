@@ -34,6 +34,8 @@ class SubmissionRequest extends FormRequest
             'client_uuid' => [$correction ? 'prohibited' : 'required', 'uuid'],
             'category' => [$required, Rule::enum(SubmissionCategory::class)],
             'title' => [$required, 'string', 'min:3', 'max:120'],
+            // Checked against the reserved commune by SubmissionService.
+            'neighborhood_id' => ['sometimes', 'nullable', 'integer'],
             'local_name' => ['sometimes', 'nullable', 'string', 'max:150'],
             'local_language' => ['sometimes', 'nullable', 'required_with:local_name', Rule::enum(LocalLanguage::class)],
             'story' => [$required, 'string', 'min:30', 'max:3000'],
@@ -67,6 +69,7 @@ class SubmissionRequest extends FormRequest
         return [
             'category' => 'catégorie',
             'title' => 'titre',
+            'neighborhood_id' => 'quartier',
             'local_name' => 'nom local',
             'local_language' => 'langue du nom local',
             'story' => 'récit',

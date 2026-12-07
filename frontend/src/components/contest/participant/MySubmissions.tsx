@@ -6,11 +6,12 @@ import { useCallback, useEffect, useState } from "react";
 
 import { CONTEST_SPACE_PATH } from "@/config/contest";
 import { useAsync } from "@/hooks/useAsync";
+import { useContest } from "@/hooks/useContest";
 import { usePrivateImage } from "@/hooks/usePrivateImage";
 import { useParticipant } from "@/hooks/useParticipant";
 import { syncPendingSubmissions } from "@/lib/contest/submissionSync";
 import { cn } from "@/lib/cn";
-import { CONTEST_QUEUE_EVENT, listQueue, readPayload, removeEntry, retryEntry, type QueuedEntry, type QueuedPayload } from "@/lib/offline/contestQueue";
+import { CONTEST_QUEUE_EVENT, listQueue, readPayload, removeEntry, retryEntry, sendEntry, type QueuedEntry, type QueuedPayload } from "@/lib/offline/contestQueue";
 import { listMySubmissions } from "@/services/contestService";
 import type { Submission, SubmissionStatus } from "@/types/contest";
 
@@ -69,14 +70,16 @@ function Lightbox({ submission, onClose }: { submission: Submission; onClose: ()
           <p className="text-white">Chargement…</p>
         )}
         <figcaption className="mt-2 text-sm text-white/85">
-          {submission.title} · {submission.sector?.code}
+          {submission.title}
+          {submission.commune && ` · ${submission.commune.name}`}
+          {submission.neighborhood && ` · ${submission.neighborhood.name}`}
         </figcaption>
       </figure>
     </div>
   );
 }
 
-function PendingCard({ entry, onChanged }: { entry: QueuedEntry; onChanged: () => void }) {
+function PendingCard({ entry, onChanged, onSend }: { entry: QueuedEntry; onChanged: () => void; onSend: (entry: QueuedEntry) => void }) {
   const [payload, setPayload] = useState<QueuedPayload | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   useEffect(() => {
@@ -95,10 +98,29 @@ function PendingCard({ entry, onChanged }: { entry: QueuedEntry; onChanged: () =
       <div className="space-y-1 p-3">
         <p className="font-semibold">{payload?.fields.title ?? (unreadable ? "Photo illisible sur cette page" : "…")}</p>
         <p className="text-heritage-ink/60">
-          {payload?.sector_code && `Secteur ${payload.sector_code} · `}prise le {formatDate(payload?.position.captured_at ?? entry.created_at)}
+          {payload?.commune_name && `${payload.commune_name} · `}prise le {formatDate(payload?.position.captured_at ?? entry.created_at)}
         </p>
-        {entry.status === "pending" ? (
-          <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">En attente d&apos;envoi</span>
+        {entry.status === "draft" ? (
+          <>
+            <span className="inline-block rounded-full bg-heritage-sky/20 px-2 py-0.5 text-xs font-semibold text-heritage-sky-deep">Pas encore envoyée</span>
+            <div className="flex gap-3 pt-1">
+              <button
+                type="button"
+                disabled={unreadable}
+                onClick={() => onSend(entry)}
+                className="flex items-center gap-1 rounded-md bg-heritage-green px-2.5 py-1 font-semibold text-white disabled:opacity-60"
+              >
+                <CloudUpload className="size-3.5" aria-hidden />
+                Envoyer à la modération
+              </button>
+              <button type="button" onClick={() => void discard()} className="flex items-center gap-1 text-heritage-red underline">
+                <Trash2 className="size-3.5" aria-hidden />
+                Supprimer
+              </button>
+            </div>
+          </>
+        ) : entry.status === "pending" ? (
+          <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">En cours d&apos;envoi</span>
         ) : (
           <>
             <span className="inline-block rounded-full bg-heritage-red/10 px-2 py-0.5 text-xs font-semibold text-heritage-red">Envoi impossible</span>
@@ -129,7 +151,8 @@ function SubmissionCard({ submission, onOpen, onCorrect }: { submission: Submiss
         <p className="font-semibold">{submission.title}</p>
         <p className="text-heritage-ink/60">
           {submission.category_label}
-          {submission.sector && ` · Secteur ${submission.sector.code}`} · {formatDate(submission.captured_at)}
+          {submission.commune && ` · ${submission.commune.name}`}
+          {submission.neighborhood && ` · ${submission.neighborhood.name}`} · {formatDate(submission.captured_at)}
         </p>
         <span className={cn("inline-block rounded-full px-2 py-0.5 text-xs font-semibold", STATUS_CLASSES[submission.status])}>{submission.status_label}</span>
         {submission.refusal_reason && <p className="text-heritage-red">{submission.refusal_reason}</p>}
@@ -162,6 +185,8 @@ function SubmissionCard({ submission, onOpen, onCorrect }: { submission: Submiss
  */
 export function MySubmissions() {
   const { profile, userId, offline } = useParticipant();
+  const { config } = useContest();
+  const maxPhotos = config.status === "success" ? config.data.max_photos_per_participant : null;
   const [version, setVersion] = useState(0);
   const [queue, setQueue] = useState<QueuedEntry[]>([]);
   const [syncing, setSyncing] = useState(false);
@@ -188,11 +213,24 @@ export function MySubmissions() {
   if (!participant) return null;
 
   const pending = queue.filter((entry) => entry.status === "pending").length;
+  const drafts = queue.filter((entry) => entry.status === "draft");
   const sendNow = async () => {
     if (userId === null) return;
     setSyncing(true);
-    await syncPendingSubmissions(userId).catch(() => undefined);
+    const result = await syncPendingSubmissions(userId).catch(() => null);
     setSyncing(false);
+    if (result && result.sent > 0) setNotice(`${result.sent} photo(s) envoyée(s) à la modération.`);
+  };
+  /** Sends drafts to moderation: right away when online, otherwise as soon as the network returns. */
+  const send = async (entries: QueuedEntry[]) => {
+    const what = entries.length > 1 ? `ces ${entries.length} photos` : "cette photo";
+    if (!window.confirm(`Envoyer ${what} à la modération ? Une photo envoyée compte dans ton maximum et ne peut plus être retirée d'ici.`)) return;
+    for (const entry of entries) await sendEntry(entry);
+    if (offline) {
+      setNotice("Pas de réseau : l'envoi partira tout seul dès le retour de la connexion.");
+      return;
+    }
+    await sendNow();
   };
   const submissions = state.status === "success" ? state.data : [];
 
@@ -201,11 +239,12 @@ export function MySubmissions() {
       <PageBanner
         cityName={participant.city.name}
         title="Mes envois"
-        text="Tes photos, leur statut et leur vérification. Une photo prise sans réseau attend ici et part toute seule dès le retour de la connexion."
+        text={`Tes photos gardées sur le téléphone, puis envoyées à la modération${maxPhotos ? ` (${maxPhotos} au maximum)` : ""}. Une photo envoyée sans réseau part toute seule dès le retour de la connexion.`}
         pills={
           <>
             {state.status === "success" && <Pill>{submissions.length} photo(s) reçue(s)</Pill>}
-            {pending > 0 && <Pill>{pending} en attente</Pill>}
+            {drafts.length > 0 && <Pill>{drafts.length} à envoyer</Pill>}
+            {pending > 0 && <Pill>{pending} en cours d&apos;envoi</Pill>}
           </>
         }
       />
@@ -222,6 +261,12 @@ export function MySubmissions() {
               <h2 id="queue-title" className="text-lg font-bold">
                 Sur le téléphone
               </h2>
+              {drafts.length > 1 && (
+                <button type="button" disabled={syncing} onClick={() => void send(drafts)} className="flex items-center gap-1.5 rounded-md bg-heritage-green px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60">
+                  <CloudUpload className="size-4" aria-hidden />
+                  Tout envoyer à la modération ({drafts.length})
+                </button>
+              )}
               {pending > 0 && !offline && (
                 <button type="button" disabled={syncing} onClick={() => void sendNow()} className="flex items-center gap-1.5 rounded-md bg-heritage-green px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60">
                   <CloudUpload className="size-4" aria-hidden />
@@ -231,7 +276,7 @@ export function MySubmissions() {
             </div>
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {queue.map((entry) => (
-                <PendingCard key={entry.client_uuid} entry={entry} onChanged={() => setVersion((value) => value + 1)} />
+                <PendingCard key={entry.client_uuid} entry={entry} onChanged={() => setVersion((value) => value + 1)} onSend={(chosen) => void send([chosen])} />
               ))}
             </ul>
           </section>

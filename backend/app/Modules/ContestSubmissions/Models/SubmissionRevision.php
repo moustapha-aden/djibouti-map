@@ -18,8 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $accuracy_m
  * @property Carbon $captured_at
  * @property Carbon $received_at
- * @property int|null $sector_version_id
- * @property string|null $distance_to_sector_m
+ * @property string|null $distance_to_commune_m
  * @property bool $in_excluded_zone
  */
 class SubmissionRevision extends Model

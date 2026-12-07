@@ -25,7 +25,7 @@ export default function ContestHomePage() {
           <h2 id="cities-title" className="heritage-reveal text-2xl font-bold">
             Six villes, six histoires
           </h2>
-          <p className="heritage-reveal mt-2 text-heritage-ink/70" style={delay(80)}>Chaque ville est découpée en secteurs à photographier.</p>
+          <p className="heritage-reveal mt-2 text-heritage-ink/70" style={delay(80)}>Chaque ville est partagée entre ses communes et leurs quartiers.</p>
           <ul className="mt-8 grid auto-rows-[11rem] grid-cols-2 gap-4 sm:auto-rows-[13rem] md:grid-cols-4">
             {CITY_PHOTOS.map((photo, index) => (
               <li

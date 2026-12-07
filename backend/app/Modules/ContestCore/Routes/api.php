@@ -23,7 +23,7 @@ Route::prefix('contest')->name('contest.')->group(function (): void {
     // The participant's own space.
     Route::middleware(['auth:sanctum', 'can:contest-participate'])->group(function (): void {
         Route::get('me', [ParticipantController::class, 'me'])->name('me');
-        Route::get('reservation/sectors', [ParticipantController::class, 'sectors'])->name('reservation.sectors');
+        Route::get('reservation/communes', [ParticipantController::class, 'communes'])->name('reservation.communes');
         Route::post('guardian-consent/resend', [ParticipantController::class, 'resendGuardianCode'])->middleware('throttle:contest-otp')->name('guardian-consent.resend');
         Route::post('guardian-consent/verify', [ParticipantController::class, 'verifyGuardianCode'])->middleware('throttle:contest-otp-verify')->name('guardian-consent.verify');
 

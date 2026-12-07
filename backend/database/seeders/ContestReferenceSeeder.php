@@ -5,9 +5,9 @@ namespace Database\Seeders;
 use App\Modules\ContestCore\Models\ContestCity;
 use App\Modules\ContestCore\Models\ContestSchool;
 use App\Modules\ContestTerritory\Enums\ExclusionReason;
+use App\Modules\ContestTerritory\Models\ContestCommune;
 use App\Modules\ContestTerritory\Models\ExcludedZone;
-use App\Modules\ContestTerritory\Models\Sector;
-use App\Modules\Districts\Models\District;
+use App\Modules\ContestTerritory\Services\CommuneService;
 use App\Modules\Regions\Models\Region;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -16,19 +16,17 @@ use RuntimeException;
 
 /**
  * Starting reference data of the contest, from the files of the `seed/` folder at the repository
- * root: cities (reference.json), schools (reference.json), sectors (sectors.geojson) and excluded
- * zones (zones.geojson). Sectors and zones are hand-drawn working zones, not boundaries.
+ * root: cities (reference.json), schools (reference.json) and excluded zones (zones.geojson, hand-
+ * drawn working zones, not boundaries). Every district of a contest city becomes a contest commune
+ * (closed, default places): its outline stays the district's own.
  *
  * Replayable and all-or-nothing: what already exists (same region, same school name in the city,
- * same sector code, same zone name in the city) is never modified. Run with:
+ * same commune, same zone name in the city) is never modified. Run with:
  * php artisan db:seed --class=ContestReferenceSeeder
  */
 class ContestReferenceSeeder extends Seeder
 {
     private const SOURCE = 'Référentiel de départ du concours (seed/reference.json)';
-
-    /** @var array<string, string> Status of the seed files => sector status. */
-    private const STATUSES = ['valide' => 'published', 'soumis' => 'pending_commune', 'brouillon' => 'draft'];
 
     /** @var array<string, int> Seed city id => contest_cities.id */
     private array $cities = [];
@@ -36,13 +34,12 @@ class ContestReferenceSeeder extends Seeder
     public function run(): void
     {
         $reference = $this->load('reference.json');
-        $sectors = $this->load('sectors.geojson');
         $zones = $this->load('zones.geojson');
 
-        DB::transaction(function () use ($reference, $sectors, $zones): void {
+        DB::transaction(function () use ($reference, $zones): void {
             $this->seedCities($reference['cities'] ?? []);
             $this->seedSchools($reference['establishments'] ?? []);
-            $this->seedSectors($sectors['features'] ?? []);
+            $this->seedCommunes();
             $this->seedZones($zones['features'] ?? []);
         });
     }
@@ -88,45 +85,20 @@ class ContestReferenceSeeder extends Seeder
         $this->command?->info("Établissements : {$created} créé(s), ".(count($schools) - $created).' déjà présent(s).');
     }
 
-    /**
-     * @param  list<array{properties: array<string, mixed>, geometry: array<string, mixed>}>  $features
-     */
-    private function seedSectors(array $features): void
+    /** Every district of the seeded cities, as a closed contest commune (places to set by the staff). */
+    private function seedCommunes(): void
     {
-        $districts = District::query()->get(['id', 'name']);
         $created = 0;
-        foreach ($features as $feature) {
-            $properties = $feature['properties'];
-            if (Sector::query()->where('code', $properties['code'])->exists()) {
-                continue;
+        foreach (ContestCity::query()->whereIn('id', array_values($this->cities))->with('communes:id,region_id')->get() as $city) {
+            foreach ($city->communes as $district) {
+                $commune = ContestCommune::query()->firstOrCreate(
+                    ['district_id' => $district->id],
+                    ['city_id' => $city->id, 'capacity' => CommuneService::DEFAULT_CAPACITY, 'is_open' => false],
+                );
+                $created += $commune->wasRecentlyCreated ? 1 : 0;
             }
-            $status = self::STATUSES[$properties['status'] ?? 'brouillon'] ?? throw new RuntimeException("Statut inconnu pour le secteur {$properties['code']}.");
-            $commune = $properties['commune'] ?? null;
-            $districtId = $commune === null ? null : $districts->first(fn (District $district): bool => $this->same($district->name, $commune))?->id;
-            if ($commune !== null && $districtId === null) {
-                $this->command?->warn("Secteur {$properties['code']} : commune « {$commune} » introuvable, enregistré sans commune.");
-            }
-
-            $geometry = $this->geometry($feature['geometry'], 'Polygon', "secteur {$properties['code']}");
-            $id = DB::table('contest_sectors')->insertGetId([
-                'code' => $properties['code'],
-                'name' => $properties['name'],
-                'city_id' => $this->city($properties['city']),
-                'district_id' => $districtId,
-                'capacity' => (int) $properties['capacity'],
-                'status' => $status,
-                'geometry' => DB::raw("ST_SetSRID(ST_GeomFromGeoJSON('".str_replace("'", "''", $geometry)."'), 4326)"),
-                'version' => 1,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            DB::insert(
-                'INSERT INTO contest_sector_versions (sector_id, version, geometry, created_at) SELECT id, version, geometry, now() FROM contest_sectors WHERE id = ?',
-                [$id],
-            );
-            $created++;
         }
-        $this->command?->info("Secteurs : {$created} créé(s), ".(count($features) - $created).' déjà présent(s).');
+        $this->command?->info("Communes du concours : {$created} créée(s).");
     }
 
     /**

@@ -15,11 +15,11 @@ const PERMISSION_LABELS: Record<keyof UserPermissions, string> = {
   validate_addresses: "Valider ou rejeter les adresses proposées",
   manage_users: "Gérer les utilisateurs et leurs rôles",
   view_audit_logs: "Consulter le journal d'activité",
-  contest_participate: "Concours : participer (équipe, secteur, photos)",
+  contest_participate: "Concours : participer (équipe, commune, photos)",
   contest_refer: "Concours : suivre les élèves de son établissement et valider les autorisations parentales",
   contest_moderate: "Concours : modérer les photos envoyées",
   contest_judge: "Concours : noter les photos validées",
-  contest_map: "Concours : dessiner les secteurs et les zones exclues",
+  contest_map: "Concours : communes (places, ouverture) et zones exclues",
   contest_monitor: "Concours : consulter le tableau de bord",
   contest_administer: "Concours : classement, photothèque, équipes, référentiel et paramètres",
 };

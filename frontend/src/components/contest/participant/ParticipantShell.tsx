@@ -25,7 +25,7 @@ interface OfflineParticipant {
 
 const TABS = [
   { href: CONTEST_SPACE_PATH, label: "Accueil" },
-  { href: `${CONTEST_SPACE_PATH}/secteurs`, label: "Carte des secteurs" },
+  { href: `${CONTEST_SPACE_PATH}/commune`, label: "Ma commune" },
   { href: `${CONTEST_SPACE_PATH}/photo`, label: "Prendre une photo" },
   { href: `${CONTEST_SPACE_PATH}/envois`, label: "Mes envois" },
 ] as const;

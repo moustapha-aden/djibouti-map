@@ -31,7 +31,7 @@ class ModerationController extends Controller
         $filters = $request->validate([
             'status' => ['nullable', Rule::in(['', ...array_map(fn (SubmissionStatus $status): string => $status->value, array_filter(SubmissionStatus::cases(), fn (SubmissionStatus $status): bool => $status !== SubmissionStatus::Refused))])],
             'city_id' => ['nullable', 'integer'],
-            'sector_id' => ['nullable', 'integer'],
+            'commune_id' => ['nullable', 'integer'],
         ]);
         $page = $this->moderation->queue($filters);
 
@@ -49,7 +49,7 @@ class ModerationController extends Controller
     public function show(Submission $submission): ModerationSubmissionResource
     {
         $this->ensureModerated($submission);
-        $submission->load(['currentRevision', 'sector:id,code,name,city_id', 'participant:id,pseudonym,guardian_consent_status', 'decisions']);
+        $submission->load(['currentRevision', 'commune.district:id,name', 'neighborhood:id,name', 'participant:id,pseudonym,guardian_consent_status', 'decisions']);
 
         return new ModerationSubmissionResource($submission, [
             'checks' => $this->moderation->checks($submission),
@@ -70,7 +70,7 @@ class ModerationController extends Controller
             $request->validated('message'),
             $moderator,
         );
-        $decided->load(['currentRevision', 'sector:id,code,name,city_id', 'participant:id,pseudonym,guardian_consent_status', 'decisions']);
+        $decided->load(['currentRevision', 'commune.district:id,name', 'neighborhood:id,name', 'participant:id,pseudonym,guardian_consent_status', 'decisions']);
 
         return new ModerationSubmissionResource($decided);
     }

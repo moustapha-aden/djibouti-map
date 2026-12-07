@@ -72,7 +72,7 @@ function ConsentCard({ participant, onChanged }: { participant: NonNullable<Part
   return (
     <Card icon={ShieldCheck} title="Autorisation parentale">
       <p>
-        Un code a été envoyé par SMS à ton parent ({participant.guardian_phone}). Saisis-le ici pour pouvoir réserver ton secteur.
+        Un code a été envoyé par SMS à ton parent ({participant.guardian_phone}). Saisis-le ici pour pouvoir réserver ta commune.
         {participant.school ? " Le référent de ton établissement peut aussi valider ton inscription." : ""}
       </p>
       <form onSubmit={(event) => void submit(event)} className="flex gap-2">
@@ -164,7 +164,7 @@ function TeamCard({ profile, onChanged }: { profile: ParticipantProfile; onChang
   return (
     <Card icon={Users} title="Seul ou en équipe">
       <p>Tu participes seul pour l&apos;instant. Tu peux créer une équipe ou en rejoindre une avec son code.</p>
-      {profile.reservation && <p className="text-heritage-ink/60">Rejoindre une équipe annule ta propre réservation : tu prendras le secteur de l&apos;équipe.</p>}
+      {profile.reservation && <p className="text-heritage-ink/60">Rejoindre une équipe annule ta propre réservation : tu prendras la commune de l&apos;équipe.</p>}
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -213,7 +213,7 @@ function TeamCard({ profile, onChanged }: { profile: ParticipantProfile; onChang
 
 /**
  * Home of the participant space: a full-screen hero with the participant's city, then the
- * parental consent (minors), the reserved sector and the team.
+ * parental consent (minors), the reserved commune and the team.
  */
 export function ParticipantHome() {
   const { profile, setProfile } = useParticipant();
@@ -233,12 +233,12 @@ export function ParticipantHome() {
           <p className="heritage-rise text-sm font-semibold uppercase tracking-widest text-heritage-sky">{participant.city.name}</p>
           <h1 className="heritage-rise mt-2 text-5xl font-bold leading-tight [animation-delay:120ms] sm:text-7xl">Bonjour {participant.first_name}</h1>
           <p className="heritage-rise mt-4 max-w-xl text-lg text-white/90 [animation-delay:240ms]">
-            Ton quartier a une histoire. Choisis ton secteur, puis photographie ce qui fait son patrimoine.
+            Ton quartier a une histoire. Choisis ta commune, puis photographie ce qui fait son patrimoine.
           </p>
         </div>
         <a
           href="#contenu"
-          aria-label="Voir mon secteur et mon équipe"
+          aria-label="Voir ma commune et mon équipe"
           className="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full border border-white/60 p-2 text-white hover:bg-white/10 motion-safe:animate-bounce"
         >
           <ChevronDown className="size-6" aria-hidden />
@@ -252,23 +252,23 @@ export function ParticipantHome() {
           </div>
         )}
 
-        <Card icon={MapPinned} title="Mon secteur">
+        <Card icon={MapPinned} title="Ma commune">
           {data.reservation ? (
             <>
               <p className="text-base">
-                <span className="font-semibold">{data.reservation.sector.code}</span> · {data.reservation.sector.name}
+                <span className="font-semibold">{data.reservation.commune.name}</span>
               </p>
               <p className="text-heritage-ink/60">{data.reservation.by_team ? "Réservé pour ton équipe." : "Réservé pour toi."}</p>
-              <Link href={`${CONTEST_SPACE_PATH}/secteurs`} className="inline-block text-heritage-sky-deep underline">
-                Voir sur la carte ou changer de secteur
+              <Link href={`${CONTEST_SPACE_PATH}/commune`} className="inline-block text-heritage-sky-deep underline">
+                Voir sur la carte ou changer de commune
               </Link>
             </>
           ) : (
             <>
-              <p>Tu n&apos;as pas encore de secteur. Choisis-en un sur la carte de {participant.city.name}, dans la limite des places.</p>
+              <p>Tu n&apos;as pas encore de commune. Choisis-en une sur la carte de {participant.city.name}, dans la limite des places.</p>
               {participant.can_participate ? (
-                <Link href={`${CONTEST_SPACE_PATH}/secteurs`} className={`${PRIMARY} inline-block`}>
-                  Choisir mon secteur
+                <Link href={`${CONTEST_SPACE_PATH}/commune`} className={`${PRIMARY} inline-block`}>
+                  Choisir ma commune
                 </Link>
               ) : (
                 <p className="text-heritage-ink/60">La réservation ouvrira dès que l&apos;autorisation parentale sera accordée.</p>
@@ -280,7 +280,7 @@ export function ParticipantHome() {
         <TeamCard profile={data} onChanged={setProfile} />
 
         <Card icon={Camera} title="Mes photos">
-          <p>Photographie sur place, dans ton secteur, puis raconte l&apos;histoire du lieu. Sans réseau, la photo attend sur le téléphone.</p>
+          <p>Photographie sur place, dans ta commune, puis raconte l&apos;histoire du lieu. Sans réseau, la photo attend sur le téléphone.</p>
           {data.reservation && participant.can_participate ? (
             <div className="flex flex-wrap gap-2">
               <Link href={`${CONTEST_SPACE_PATH}/photo`} className={`${PRIMARY} inline-block`}>
@@ -291,7 +291,7 @@ export function ParticipantHome() {
               </Link>
             </div>
           ) : (
-            <p className="text-heritage-ink/60">La prise de vue s&apos;ouvre une fois ton secteur réservé.</p>
+            <p className="text-heritage-ink/60">La prise de vue s&apos;ouvre une fois ta commune réservée.</p>
           )}
           <p className="text-heritage-ink/60">Ton pseudonyme pour la modération : {participant.pseudonym}. Le jury ne verra jamais ton nom.</p>
         </Card>

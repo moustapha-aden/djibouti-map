@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Inscription" };
 
 export default function ContestRegistrationPage() {
   return (
-    <LoginLayout wide title="Inscription au concours" subtitle="Quelques informations, puis tu pourras choisir ton secteur.">
+    <LoginLayout wide title="Inscription au concours" subtitle="Quelques informations, puis tu pourras choisir ta commune.">
       <RegistrationForm />
     </LoginLayout>
   );

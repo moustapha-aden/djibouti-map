@@ -1,7 +1,7 @@
 export type UserRole =
   | "admin"
   | "agent"
-  /** Draws and manages geographic data and the contest sectors (former "manager"). */
+  /** Draws and manages geographic data and the contest communes (former "manager"). */
   | "cartographer"
   /** Read-only, contest dashboard (former "viewer"). */
   | "pilot"

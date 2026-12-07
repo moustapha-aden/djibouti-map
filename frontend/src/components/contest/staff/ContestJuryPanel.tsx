@@ -109,7 +109,8 @@ function JuryDetail({ photo, open, onBack, onSaved }: { photo: JuryPhoto; open: 
       <div>
         <h3 className="text-sm font-semibold">{photo.title}</h3>
         <p className="text-muted">
-          {photo.category_label} · {photo.sector ? `${photo.sector.code} ${photo.sector.name}` : "sans secteur"}
+          {photo.category_label} · {photo.commune ?? "sans commune"}
+          {photo.neighborhood && ` · ${photo.neighborhood}`}
         </p>
       </div>
       {photo.local_name && (
@@ -288,7 +289,8 @@ export function ContestJuryPanel() {
                     <span className="min-w-0 flex-1 text-xs">
                       <span className="block truncate text-sm font-medium">{photo.title}</span>
                       <span className="block text-muted">
-                        {photo.category_label} · {photo.sector?.code ?? "—"}
+                        {photo.category_label} · {photo.commune ?? "—"}
+                        {photo.neighborhood && ` · ${photo.neighborhood}`}
                       </span>
                     </span>
                     {photo.my_score ? (

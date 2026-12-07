@@ -1,4 +1,4 @@
-import type { AreaGeometry, PolygonGeometry } from "@/types/geography";
+import type { AreaGeometry } from "@/types/geography";
 import type { ContestTerritory } from "@/types/contest";
 
 /**
@@ -35,15 +35,15 @@ export function isInside(lng: number, lat: number, geometry: AreaGeometry): bool
 }
 
 /**
- * Distance in metres from a point to the outline of a polygon (0 inside). Local
- * equirectangular projection: precise enough at the scale of a city sector.
+ * Distance in metres from a point to the outline of a Polygon or MultiPolygon (0 inside).
+ * Local equirectangular projection: precise enough at the scale of a commune.
  */
-export function distanceToPolygonM(lng: number, lat: number, geometry: PolygonGeometry): number {
+export function distanceToPolygonM(lng: number, lat: number, geometry: AreaGeometry): number {
   if (isInside(lng, lat, geometry)) return 0;
   const cos = Math.cos((lat * Math.PI) / 180);
   const toXY = ([x, y]: number[]): [number, number] => [(((x - lng) * Math.PI) / 180) * EARTH_RADIUS_M * cos, (((y - lat) * Math.PI) / 180) * EARTH_RADIUS_M];
   let best = Infinity;
-  for (const ring of geometry.coordinates) {
+  for (const ring of polygonsOf(geometry).flat()) {
     for (let i = 0; i < ring.length - 1; i++) {
       const [ax, ay] = toXY(ring[i]);
       const [bx, by] = toXY(ring[i + 1]);
@@ -59,26 +59,30 @@ export function distanceToPolygonM(lng: number, lat: number, geometry: PolygonGe
 
 export type PositionCheck =
   | { ok: true; distance: number }
-  | { ok: false; reason: "no_sector" | "excluded_zone" | "outside_sector" | "cap_reached"; message: string; distance: number | null };
+  | { ok: false; reason: "no_commune" | "excluded_zone" | "outside_commune" | "cap_reached"; message: string; distance: number | null };
 
 /**
- * Same order as the server: reservation, excluded zones, distance to the sector, cap.
+ * Same order as the server: reservation, excluded zones, distance to the commune, cap.
  * `queued` = photos still on the phone; null skips the cap (new shot of a correction).
  */
 export function checkPosition(territory: ContestTerritory, lng: number, lat: number, queued: number | null = 0): PositionCheck {
-  if (!territory.sector) {
-    return { ok: false, reason: "no_sector", message: "Réserve d'abord un secteur (onglet « Carte des secteurs »).", distance: null };
+  const commune = territory.commune;
+  if (!commune) {
+    return { ok: false, reason: "no_commune", message: "Réserve d'abord une commune (onglet « Ma commune »).", distance: null };
+  }
+  if (!commune.geometry) {
+    return { ok: false, reason: "no_commune", message: `La commune ${commune.name} n'a pas de limites sur la carte : la prise de vue est impossible.`, distance: null };
   }
   const zone = territory.excluded_zones.find((candidate) => isInside(lng, lat, candidate.geometry));
   if (zone) {
     return { ok: false, reason: "excluded_zone", message: `Tu es dans une zone où les photos sont interdites (${zone.name}).`, distance: null };
   }
-  const distance = distanceToPolygonM(lng, lat, territory.sector.geometry);
+  const distance = distanceToPolygonM(lng, lat, commune.geometry);
   if (distance > territory.gps_tolerance_m) {
     return {
       ok: false,
-      reason: "outside_sector",
-      message: `Tu es à environ ${Math.round(distance)} m de ton secteur ${territory.sector.code}. Rapproche-toi pour photographier.`,
+      reason: "outside_commune",
+      message: `Tu es à environ ${Math.round(distance)} m de ta commune ${commune.name}. Rapproche-toi pour photographier.`,
       distance,
     };
   }

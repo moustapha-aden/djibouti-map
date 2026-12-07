@@ -7,7 +7,7 @@ use App\Modules\ContestCore\Models\ContestCity;
 use App\Modules\ContestCore\Models\ContestParticipant;
 use App\Modules\ContestSubmissions\Enums\SubmissionStatus;
 use App\Modules\ContestSubmissions\Models\Submission;
-use App\Modules\ContestTerritory\Models\Sector;
+use App\Modules\ContestTerritory\Models\ContestCommune;
 use App\Modules\Users\Enums\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * Synthetic square sector (43.14, 11.58) → (43.145, 11.585); photos sent through the API.
+ * Synthetic square commune (43.14, 11.58) → (43.145, 11.585); photos sent through the API.
  */
 class ModerationApiTest extends TestCase
 {
@@ -24,20 +24,20 @@ class ModerationApiTest extends TestCase
 
     private ContestCity $city;
 
-    private Sector $sector;
+    private ContestCommune $commune;
 
     protected function setUp(): void
     {
         parent::setUp();
         Storage::fake('local');
         $this->city = ContestCity::factory()->open()->create();
-        $this->sector = Sector::factory()->published()->square(43.14, 11.58)->create(['city_id' => $this->city->id, 'capacity' => 5]);
+        $this->commune = ContestCommune::factory()->open()->square(43.14, 11.58)->create(['city_id' => $this->city->id, 'capacity' => 5]);
     }
 
     private function participant(): ContestParticipant
     {
         $participant = ContestParticipant::factory()->create(['city_id' => $this->city->id, 'first_name' => 'Hodan', 'last_name' => 'Secretname']);
-        $this->actingAs($participant->user, 'sanctum')->putJson('/api/v1/contest/reservation', ['sector_id' => $this->sector->id])->assertOk();
+        $this->actingAs($participant->user, 'sanctum')->putJson('/api/v1/contest/reservation', ['commune_id' => $this->commune->id])->assertOk();
 
         return $participant;
     }
@@ -82,11 +82,11 @@ class ModerationApiTest extends TestCase
 
         $detail = $this->getJson("/api/v1/contest/moderation/submissions/{$id}")
             ->assertOk()
-            ->assertJsonPath('data.checks.distance_to_sector_m', 0)
+            ->assertJsonPath('data.checks.distance_to_commune_m', 0)
             ->assertJsonPath('data.checks.accuracy_good', true)
             ->assertJsonPath('data.checks.in_excluded_zone', false)
             ->assertJsonPath('data.geometry.point.type', 'Point')
-            ->assertJsonPath('data.geometry.sector.type', 'Polygon');
+            ->assertJsonPath('data.geometry.commune.type', 'MultiPolygon');
 
         foreach ([$list->getContent(), $detail->getContent()] as $json) {
             $this->assertStringNotContainsString('Secretname', $json);

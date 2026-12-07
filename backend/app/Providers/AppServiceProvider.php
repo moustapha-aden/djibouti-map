@@ -115,7 +115,7 @@ class AppServiceProvider extends ServiceProvider
             Gate::define($permission->value, fn (User $user): bool => $user->hasPermission($permission));
         }
 
-        // Contest staff: draft sectors and excluded zones (see TerritoryAccess).
+        // Contest staff: closed communes and excluded zones (see TerritoryAccess).
         Gate::define('view-contest-territory', fn (User $user): bool => TerritoryAccess::canSeeAll($user));
 
         Gate::define('modify-record', function (User $user, Model $record): bool {

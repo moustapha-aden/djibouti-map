@@ -2,7 +2,7 @@
 
 namespace App\Modules\ContestCore\Models;
 
-use App\Modules\ContestTerritory\Models\Sector;
+use App\Modules\ContestTerritory\Models\ContestCommune;
 use App\Modules\Districts\Models\District;
 use App\Modules\Regions\Models\Region;
 use Database\Factories\ContestCityFactory;
@@ -54,10 +54,10 @@ class ContestCity extends Model
         return $this->hasMany(ContestSchool::class, 'city_id');
     }
 
-    /** @return HasMany<Sector, $this> */
-    public function sectors(): HasMany
+    /** @return HasMany<ContestCommune, $this> */
+    public function contestCommunes(): HasMany
     {
-        return $this->hasMany(Sector::class, 'city_id');
+        return $this->hasMany(ContestCommune::class, 'city_id');
     }
 
     public function journalLabel(): string

@@ -24,9 +24,7 @@ class ContestCityResource extends JsonResource
             'registration_open' => $this->registration_open,
             'communes_count' => $this->whenCounted('communes'),
             'schools_count' => $this->whenCounted('schools'),
-            'published_sectors_count' => $this->whenCounted('published_sectors'),
-            // Every sector, drafts included: contest staff only (see the controller).
-            'sectors_count' => $this->whenCounted('sectors'),
+            'open_communes_count' => $this->whenCounted('open_communes'),
         ];
     }
 }

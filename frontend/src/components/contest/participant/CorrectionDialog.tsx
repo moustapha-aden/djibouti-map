@@ -25,13 +25,14 @@ interface CorrectionDialogProps {
 
 /**
  * Correction asked by the moderation (question Q6): the record is edited; a new shot is only
- * needed when the reason concerns the photo itself, and it must be taken in the sector again.
+ * needed when the reason concerns the photo itself, and it must be taken in the commune again.
  * Online only: the server checks and keeps every revision.
  */
 export function CorrectionDialog({ submission, onClose, onCorrected }: CorrectionDialogProps) {
   const { userId, offline } = useParticipant();
   const territory = useContestTerritory(userId, offline);
   const [fields, setFields] = useState<SubmissionFields>({
+    neighborhood_id: submission.neighborhood?.id ?? null,
     category: submission.category,
     title: submission.title,
     local_name: submission.local_name,
@@ -57,7 +58,7 @@ export function CorrectionDialog({ submission, onClose, onCorrected }: Correctio
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!fieldsReady(fields)) return;
+    if (!fieldsReady(fields, neighborhoods)) return;
     setBusy(true);
     setError(null);
     try {
@@ -69,8 +70,9 @@ export function CorrectionDialog({ submission, onClose, onCorrected }: Correctio
     }
   };
 
-  // The new shot must be taken in the sector of the photo (the reservation cannot change after a photo).
-  const sectorMatches = territory.status === "ready" && territory.data.sector?.id === submission.sector?.id;
+  // The new shot must be taken in the commune of the photo (the reservation cannot change after a photo).
+  const communeMatches = territory.status === "ready" && territory.data.commune?.id === submission.commune?.id;
+  const neighborhoods = communeMatches && territory.status === "ready" ? (territory.data.commune?.neighborhoods ?? []) : [];
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="correction-title" className="fixed inset-0 z-50 overflow-y-auto bg-heritage-paper">
@@ -107,10 +109,10 @@ export function CorrectionDialog({ submission, onClose, onCorrected }: Correctio
 
         {retaking && !shot ? (
           <div className="space-y-3">
-            {territory.status === "loading" && <p className="text-sm text-heritage-ink/60">Chargement de ton secteur…</p>}
+            {territory.status === "loading" && <p className="text-sm text-heritage-ink/60">Chargement de ta commune…</p>}
             {territory.status === "error" && <p className="text-sm text-heritage-red">{territory.message}</p>}
-            {territory.status === "ready" && !sectorMatches && <p className="text-sm text-heritage-red">Le secteur de cette photo n&apos;est plus celui de ta réservation : la nouvelle prise de vue est impossible.</p>}
-            {territory.status === "ready" && sectorMatches && <CameraPanel territory={territory.data} queued={null} onShot={setShot} autoStart />}
+            {territory.status === "ready" && !communeMatches && <p className="text-sm text-heritage-red">La commune de cette photo n&apos;est plus celle de ta réservation : la nouvelle prise de vue est impossible.</p>}
+            {territory.status === "ready" && communeMatches && <CameraPanel territory={territory.data} queued={null} onShot={setShot} autoStart />}
             <button type="button" onClick={() => setRetaking(false)} className="text-sm text-heritage-sky-deep underline">
               Garder la photo actuelle
             </button>
@@ -143,7 +145,8 @@ export function CorrectionDialog({ submission, onClose, onCorrected }: Correctio
                 <div className="rounded-xl border border-heritage-sand bg-white p-4 text-sm">
                   <p>
                     Photo actuelle : version {submission.revision}
-                    {submission.sector && `, secteur ${submission.sector.code}`}.
+                    {submission.commune && `, commune ${submission.commune.name}`}
+                    {submission.neighborhood && `, quartier ${submission.neighborhood.name}`}.
                   </p>
                   <button
                     type="button"
@@ -159,7 +162,7 @@ export function CorrectionDialog({ submission, onClose, onCorrected }: Correctio
             </div>
 
             <div className="space-y-4">
-              <SubmissionFieldsForm value={fields} onChange={setFields} idPrefix="correction" />
+              <SubmissionFieldsForm value={fields} onChange={setFields} neighborhoods={neighborhoods} idPrefix="correction" />
               {error && (
                 <p role="alert" className="text-sm text-heritage-red">
                   {error}
@@ -167,7 +170,7 @@ export function CorrectionDialog({ submission, onClose, onCorrected }: Correctio
               )}
               <button
                 type="submit"
-                disabled={busy || offline || !fieldsReady(fields)}
+                disabled={busy || offline || !fieldsReady(fields, neighborhoods)}
                 className="flex w-full items-center justify-center gap-2 rounded-md bg-heritage-green px-4 py-2.5 font-semibold text-white hover:bg-heritage-green-deep disabled:opacity-60"
               >
                 <Save className="size-4" aria-hidden />

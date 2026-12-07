@@ -25,7 +25,7 @@ class ParticipantActionRequest extends FormRequest
             'contest.guardian-consent.verify' => ['code' => ['required', 'string', 'digits:6']],
             'contest.teams.store' => ['name' => ['required', 'string', 'min:2', 'max:80']],
             'contest.teams.join' => ['invite_code' => ['required', 'string', 'max:12']],
-            'contest.reservation.update' => ['sector_id' => ['required', 'integer']],
+            'contest.reservation.update' => ['commune_id' => ['required', 'integer'], 'neighborhood_id' => ['sometimes', 'nullable', 'integer']],
             default => [],
         };
     }
@@ -35,6 +35,6 @@ class ParticipantActionRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['code' => 'code', 'name' => 'nom de l\'équipe', 'invite_code' => 'code d\'équipe', 'sector_id' => 'secteur'];
+        return ['code' => 'code', 'name' => 'nom de l\'équipe', 'invite_code' => 'code d\'équipe', 'commune_id' => 'commune', 'neighborhood_id' => 'quartier'];
     }
 }

@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * The participant's own space: profile, registration, parental consent code, team and
- * sector reservation.
+ * commune reservation.
  */
 class ParticipantController extends Controller
 {
@@ -79,14 +79,20 @@ class ParticipantController extends Controller
         return new ParticipantProfileResource($this->user($request));
     }
 
-    public function sectors(Request $request): JsonResponse
+    public function communes(Request $request): JsonResponse
     {
-        return response()->json($this->reservations->availableSectors($this->participant($request)));
+        return response()->json($this->reservations->availableCommunes($this->participant($request)));
     }
 
     public function reserve(ParticipantActionRequest $request): ParticipantProfileResource
     {
-        $this->reservations->reserve($this->participant($request), (int) $request->validated('sector_id'), $this->user($request));
+        $this->reservations->reserve(
+            $this->participant($request),
+            (int) $request->validated('commune_id'),
+            $this->user($request),
+            $request->validated('neighborhood_id') !== null ? (int) $request->validated('neighborhood_id') : null,
+            $request->has('neighborhood_id'),
+        );
 
         return new ParticipantProfileResource($this->user($request));
     }

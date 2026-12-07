@@ -129,7 +129,8 @@ function ModerationDetail({ id, reasons, onBack, onDecided }: { id: number; reas
         <div className="min-w-0">
           <h3 className="text-sm font-semibold">{item.title}</h3>
           <p className="text-muted">
-            {item.category_label} · {item.sector ? `${item.sector.code} ${item.sector.name}` : "sans secteur"} · version {item.revision}
+            {item.category_label} · {item.commune ? item.commune.name : "sans commune"}
+            {item.neighborhood && ` · ${item.neighborhood.name}`} · version {item.revision}
           </p>
           <p className="text-muted">
             Auteur : <span className="font-mono">{item.author.pseudonym}</span>
@@ -155,7 +156,7 @@ function ModerationDetail({ id, reasons, onBack, onDecided }: { id: number; reas
           <h4 className="mb-1 font-semibold">Contrôles</h4>
           <ul className="space-y-1">
             <CheckLine ok={checks.gps_tolerance_respected}>
-              Distance au secteur : {checks.distance_to_sector_m === null ? "inconnue" : checks.distance_to_sector_m === 0 ? "dans le secteur" : `${Math.round(checks.distance_to_sector_m)} m`}
+              Distance à la commune : {checks.distance_to_commune_m === null ? "inconnue" : checks.distance_to_commune_m === 0 ? "dans la commune" : `${Math.round(checks.distance_to_commune_m)} m`}
             </CheckLine>
             <CheckLine ok={checks.accuracy_good}>Précision GPS : {checks.accuracy_m === null ? "non fournie" : `${Math.round(checks.accuracy_m)} m`}</CheckLine>
             <CheckLine ok={!checks.in_excluded_zone}>{checks.in_excluded_zone ? "Prise dans une zone exclue" : "Hors des zones exclues"}</CheckLine>
@@ -174,7 +175,7 @@ function ModerationDetail({ id, reasons, onBack, onDecided }: { id: number; reas
           )}
           <p className="mt-1.5 flex items-center gap-1 text-muted">
             <MapPin className="size-3" aria-hidden />
-            Sur la carte : le secteur en vert, le point de prise de vue en rouge.
+            Sur la carte : la commune en vert, le point de prise de vue en rouge.
           </p>
         </section>
       )}
@@ -266,7 +267,7 @@ function ModerationDetail({ id, reasons, onBack, onDecided }: { id: number; reas
 
 /**
  * « Concours : modération » (moderators and administrators): queue filtered by status, city and
- * sector, then one photo at a time with its checks. The author is only known by a pseudonym.
+ * commune, then one photo at a time with its checks. The author is only known by a pseudonym.
  * After a decision the next photo waiting opens by itself.
  */
 export function ContestModerationPanel() {
@@ -372,7 +373,8 @@ export function ContestModerationPanel() {
                 <span className="min-w-0 flex-1 text-xs">
                   <span className="block truncate text-sm font-medium">{item.title}</span>
                   <span className="block text-muted">
-                    {item.sector?.code ?? "—"} · <span className="font-mono">{item.author.pseudonym}</span>
+                    {item.commune?.name ?? "—"}
+                    {item.neighborhood && ` · ${item.neighborhood.name}`} · <span className="font-mono">{item.author.pseudonym}</span>
                     {item.author.minor && " · mineur"}
                   </span>
                   <span className="block text-muted">Reçue le {formatDate(item.received_at)}</span>

@@ -7,7 +7,7 @@ interface PageBannerProps {
   cityName: string;
   title: string;
   text: string;
-  /** Number pills (e.g. open sectors, places left). */
+  /** Number pills (e.g. open communes, places left). */
   pills?: ReactNode;
 }
 
