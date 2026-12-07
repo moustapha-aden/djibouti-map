@@ -104,3 +104,24 @@ export function sendJson<T>(url: string, method: "POST" | "PUT" | "PATCH", body:
     body: JSON.stringify(body),
   });
 }
+
+/**
+ * Downloads a file from the API (CSV export…) with the session cookie and saves it under the
+ * name given by Content-Disposition, or the fallback name.
+ */
+export async function downloadFile(url: string, fallbackName: string): Promise<void> {
+  const response = await send(url, { headers: { Accept: "text/csv, application/json" } }, false);
+  if (!response.ok) {
+    if (response.status === 401 && isApiUrl(url)) window.dispatchEvent(new Event(SESSION_LOST_EVENT));
+    throw await errorFromResponse(response);
+  }
+  const name = /filename="?([^";]+)"?/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? fallbackName;
+  const objectUrl = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}

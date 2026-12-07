@@ -359,3 +359,109 @@ export interface JudgingProgress {
   judging_open: boolean;
   jurors: { id: number; name: string | null; is_active: boolean; scored: number }[];
 }
+
+/* ---------- Lot 6: ranking and administration ---------- */
+
+/** A group (team or participant alone) in the ranking; best and second are averages out of 30. */
+export interface RankingGroup {
+  key: string;
+  rank: number | null;
+  type: "team" | "participant";
+  name: string;
+  pseudonym: string | null;
+  city: string;
+  school: string | null;
+  communes: string[];
+  best: number | null;
+  second: number | null;
+  photos: number;
+  scored_photos: number;
+  best_photo: { id: number; title: string } | null;
+}
+
+export interface Ranking {
+  data: RankingGroup[];
+  meta: { judging_open: boolean; photos: number; scored_photos: number; minimum: number; below_minimum: number };
+}
+
+/** A photo as the administrators see it in the photo library (author visible). */
+export interface AdminSubmission {
+  id: number;
+  title: string;
+  category: SubmissionCategory;
+  category_label: string;
+  status: SubmissionStatus;
+  status_label: string;
+  refusal_reason: string | null;
+  withdrawn_reason: string | null;
+  city: string | null;
+  commune: string | null;
+  neighborhood: string | null;
+  author: { participant_id: number; name: string; pseudonym: string; minor: boolean; school: string | null } | null;
+  team: { id: number; name: string } | null;
+  revision: number;
+  captured_at: string | null;
+  received_at: string | null;
+  average_score: number | null;
+  scores_count: number;
+  photo_url: string | null;
+  thumbnail_url: string | null;
+}
+
+export interface AdminSubmissionFilters {
+  status?: SubmissionStatus | "";
+  category?: SubmissionCategory | "";
+  city_id?: number | null;
+  q?: string;
+  page?: number;
+}
+
+export interface AdminSubmissionList {
+  data: AdminSubmission[];
+  meta: { current_page: number; last_page: number; total: number; counts: Partial<Record<SubmissionStatus, number>> };
+}
+
+export interface AdminParticipant {
+  id: number;
+  name: string;
+  pseudonym: string;
+  phone: string | null;
+  is_active: boolean;
+  minor: boolean;
+  consent: GuardianConsentStatus;
+  consent_label: string;
+  city: { id: number; name: string } | null;
+  school: string | null;
+  team: { id: number; name: string } | null;
+  submissions_count: number;
+  registered_at: string | null;
+}
+
+export interface AdminTeam {
+  id: number;
+  name: string;
+  invite_code: string;
+  city_id: number;
+  school: string | null;
+  dissolved_at: string | null;
+  commune: string | null;
+  submissions_count: number;
+  members: { participant_id: number; name: string | null; pseudonym: string | null; is_active: boolean }[];
+}
+
+export interface PageMeta {
+  current_page: number;
+  last_page: number;
+  total: number;
+}
+
+/** Contest settings (GET|PATCH /contest/settings). */
+export interface ContestSettings {
+  gps_tolerance_m: number;
+  max_photos_per_participant: number;
+  judging_open: boolean;
+  rules_version: string | null;
+  max_team_members: number;
+  majority_age: number;
+  min_scores_per_photo: number;
+}

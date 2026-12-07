@@ -6,8 +6,11 @@ import { RequirePermission } from "@/components/auth/RequirePermission";
 import { ContestConsentPanel } from "@/components/contest/staff/ContestConsentPanel";
 import { ContestJudgingAdminPanel } from "@/components/contest/staff/ContestJudgingAdminPanel";
 import { ContestJuryPanel } from "@/components/contest/staff/ContestJuryPanel";
+import { ContestLibraryPanel } from "@/components/contest/staff/ContestLibraryPanel";
 import { ContestModerationPanel } from "@/components/contest/staff/ContestModerationPanel";
+import { ContestParticipantsPanel } from "@/components/contest/staff/ContestParticipantsPanel";
 import { ContestReferencePanel } from "@/components/contest/staff/ContestReferencePanel";
+import { ContestSettingsPanel } from "@/components/contest/staff/ContestSettingsPanel";
 import { ContestTerritoryPanel } from "@/components/contest/staff/ContestTerritoryPanel";
 import { OverviewPanel } from "@/components/dashboard/OverviewPanel";
 import { GeographyExplorer } from "@/components/geography/GeographyExplorer";
@@ -70,6 +73,21 @@ export function SectionPanel({ section, backend, onReloadBackend, onClose }: Sec
         {section === "contest-judging" && (
           <RequirePermission permission="contest_administer">
             <ContestJudgingAdminPanel />
+          </RequirePermission>
+        )}
+        {section === "contest-library" && (
+          <RequirePermission permission="contest_administer">
+            <ContestLibraryPanel />
+          </RequirePermission>
+        )}
+        {section === "contest-participants" && (
+          <RequirePermission permission="contest_administer">
+            <ContestParticipantsPanel />
+          </RequirePermission>
+        )}
+        {section === "contest-settings" && (
+          <RequirePermission permission="contest_administer">
+            <ContestSettingsPanel />
           </RequirePermission>
         )}
         {section === "contest-consents" && (

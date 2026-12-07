@@ -5,11 +5,13 @@ namespace App\Modules\ContestCore\Models;
 use App\Models\User;
 use App\Modules\ContestCore\Enums\GuardianConsentMethod;
 use App\Modules\ContestCore\Enums\GuardianConsentStatus;
+use App\Modules\ContestSubmissions\Models\Submission;
 use Database\Factories\ContestParticipantFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
@@ -98,5 +100,11 @@ class ContestParticipant extends Model
     public function journalLabel(): string
     {
         return $this->pseudonym;
+    }
+
+    /** @return HasMany<Submission, $this> */
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(Submission::class, 'participant_id');
     }
 }

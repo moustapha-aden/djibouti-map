@@ -3,6 +3,7 @@
 namespace App\Modules\ContestSubmissions\Models;
 
 use App\Modules\ContestCore\Models\ContestParticipant;
+use App\Modules\ContestCore\Models\ContestTeam;
 use App\Modules\ContestJudging\Models\Score;
 use App\Modules\ContestSubmissions\Enums\LocalLanguage;
 use App\Modules\ContestSubmissions\Enums\PeopleDeclaration;
@@ -64,6 +65,12 @@ class Submission extends Model
     public function participant(): BelongsTo
     {
         return $this->belongsTo(ContestParticipant::class, 'participant_id');
+    }
+
+    /** @return BelongsTo<ContestTeam, $this> */
+    public function team(): BelongsTo
+    {
+        return $this->belongsTo(ContestTeam::class, 'team_id');
     }
 
     /** @return BelongsTo<ContestCommune, $this> */

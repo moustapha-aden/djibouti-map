@@ -5,6 +5,7 @@ use App\Modules\ContestCore\Http\Controllers\ContestCityController;
 use App\Modules\ContestCore\Http\Controllers\ContestConfigController;
 use App\Modules\ContestCore\Http\Controllers\ContestSchoolController;
 use App\Modules\ContestCore\Http\Controllers\ContestSettingsController;
+use App\Modules\ContestCore\Http\Controllers\ParticipantAdminController;
 use App\Modules\ContestCore\Http\Controllers\ParticipantController;
 use App\Modules\ContestCore\Http\Controllers\ReferentController;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +55,15 @@ Route::prefix('contest')->name('contest.')->group(function (): void {
             Route::post('schools', [ContestSchoolController::class, 'store'])->name('schools.store');
             Route::patch('schools/{school}', [ContestSchoolController::class, 'update'])->whereNumber('school')->name('schools.update');
             Route::delete('schools/{school}', [ContestSchoolController::class, 'destroy'])->whereNumber('school')->name('schools.destroy');
+        });
+        // Participants and teams (names and phones visible here only).
+        Route::get('admin/participants', [ParticipantAdminController::class, 'participants'])->name('admin.participants.index');
+        Route::get('admin/teams', [ParticipantAdminController::class, 'teams'])->name('admin.teams.index');
+        Route::middleware('throttle:contest-admin')->group(function (): void {
+            Route::patch('admin/participants/{participant}', [ParticipantAdminController::class, 'update'])->whereNumber('participant')->name('admin.participants.update');
+            Route::delete('admin/participants/{participant}', [ParticipantAdminController::class, 'destroy'])->whereNumber('participant')->name('admin.participants.destroy');
+            Route::delete('admin/teams/{team}/members/{participant}', [ParticipantAdminController::class, 'removeMember'])->whereNumber(['team', 'participant'])->name('admin.teams.members.destroy');
+            Route::post('admin/teams/{team}/dissolve', [ParticipantAdminController::class, 'dissolve'])->whereNumber('team')->name('admin.teams.dissolve');
         });
         Route::post('schools/import', [ContestSchoolController::class, 'import'])->middleware('throttle:geography-imports')->name('schools.import');
     });

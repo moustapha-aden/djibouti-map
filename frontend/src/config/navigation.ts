@@ -3,6 +3,7 @@ import {
   ClipboardCheck,
   Compass,
   Gauge,
+  Images,
   Hospital,
   House,
   Layers,
@@ -15,8 +16,10 @@ import {
   Signpost,
   Star,
   Settings,
+  SlidersHorizontal,
   UserRound,
   Users,
+  UsersRound,
 } from "lucide-react";
 
 import type { GeoLevel } from "@/types/geography";
@@ -44,7 +47,10 @@ export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   { id: "contest-reference", label: "Concours : villes et écoles", icon: School, permission: "contest_administer" },
   { id: "contest-moderation", label: "Concours : modération", icon: ClipboardCheck, permission: "contest_moderate" },
   { id: "contest-jury", label: "Concours : jury", icon: Star, permission: "contest_judge" },
-  { id: "contest-judging", label: "Concours : notation", icon: Gauge, permission: "contest_administer" },
+  { id: "contest-judging", label: "Concours : notation et classement", icon: Gauge, permission: "contest_administer" },
+  { id: "contest-library", label: "Concours : photothèque", icon: Images, permission: "contest_administer" },
+  { id: "contest-participants", label: "Concours : participants et équipes", icon: UsersRound, permission: "contest_administer" },
+  { id: "contest-settings", label: "Concours : paramètres", icon: SlidersHorizontal, permission: "contest_administer" },
   { id: "contest-consents", label: "Concours : autorisations parentales", icon: ShieldCheck, permission: "contest_refer" },
   { id: "users", label: "Utilisateurs", icon: Users, permission: "manage_users" },
   { id: "activity", label: "Journal d'activité", icon: ScrollText, permission: "view_audit_logs" },

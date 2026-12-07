@@ -7,12 +7,39 @@ import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Switch } from "@/components/ui/Switch";
 import { useAsync } from "@/hooks/useAsync";
-import { HttpError, toError } from "@/lib/http";
+import { cn } from "@/lib/cn";
 import { getJudgingProgress, setJudgingOpen } from "@/services/contestService";
 
-function messageOf(failure: unknown): string {
-  if (failure instanceof HttpError) return Object.values(failure.fieldErrors)[0]?.[0] ?? failure.message;
-  return toError(failure).message;
+import { ContestRankingView } from "./ContestRankingView";
+import { messageOf } from "./contestStaffUtils";
+
+/** « Concours : notation et classement » (administrators): two tabs. */
+export function ContestJudgingAdminPanel() {
+  const [tab, setTab] = useState<"judging" | "ranking">("judging");
+  return (
+    <div className="space-y-4">
+      <div role="tablist" aria-label="Notation et classement" className="grid grid-cols-2 gap-1 rounded-md bg-surface-hover p-1 text-xs">
+        {(
+          [
+            ["judging", "Notation"],
+            ["ranking", "Classement"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={cn("rounded px-2 py-1.5 font-medium", tab === id ? "bg-surface text-foreground shadow-sm" : "text-muted hover:text-foreground")}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "judging" ? <JudgingProgressView /> : <ContestRankingView />}
+    </div>
+  );
 }
 
 /**
@@ -20,7 +47,7 @@ function messageOf(failure: unknown): string {
  * progress. Closing is refused by the API while a validated photo has fewer scores than the
  * minimum (question Q10); the minimum itself is a contest setting.
  */
-export function ContestJudgingAdminPanel() {
+function JudgingProgressView() {
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,7 +149,6 @@ export function ContestJudgingAdminPanel() {
           })}
         </ul>
       </section>
-      <p className="text-muted">Les notes elles-mêmes ne sont pas affichées ici : le classement arrive avec le lot 6.</p>
     </div>
   );
 }

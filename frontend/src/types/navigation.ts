@@ -20,7 +20,10 @@ export type SectionId =
   | "contest-consents"
   | "contest-moderation"
   | "contest-jury"
-  | "contest-judging";
+  | "contest-judging"
+  | "contest-library"
+  | "contest-participants"
+  | "contest-settings";
 
 export interface NavItem {
   id: SectionId;

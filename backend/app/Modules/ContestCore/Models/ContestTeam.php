@@ -2,6 +2,7 @@
 
 namespace App\Modules\ContestCore\Models;
 
+use App\Modules\ContestSubmissions\Models\Submission;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -61,5 +62,11 @@ class ContestTeam extends Model
     public function journalLabel(): string
     {
         return "{$this->name} ({$this->invite_code})";
+    }
+
+    /** @return HasMany<Submission, $this> */
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(Submission::class, 'team_id');
     }
 }

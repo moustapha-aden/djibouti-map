@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\ContestSubmissions\Http\Controllers\ModerationController;
+use App\Modules\ContestSubmissions\Http\Controllers\SubmissionAdminController;
 use App\Modules\ContestSubmissions\Http\Controllers\SubmissionController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,4 +24,12 @@ Route::prefix('contest/moderation')->name('contest.moderation.')->middleware(['a
     Route::get('submissions/{submission}', [ModerationController::class, 'show'])->whereNumber('submission')->name('show');
     Route::get('submissions/{submission}/photo', [ModerationController::class, 'photo'])->whereNumber('submission')->name('photo');
     Route::post('submissions/{submission}/decision', [ModerationController::class, 'decide'])->whereNumber('submission')->middleware('throttle:contest-moderation')->name('decide');
+});
+
+// Photo library (administrators): the author is visible here, never to moderators or jurors.
+Route::prefix('contest/admin/submissions')->name('contest.admin.submissions.')->middleware(['auth:sanctum', 'can:contest-administer', 'throttle:contest-admin'])->group(function (): void {
+    Route::get('/', [SubmissionAdminController::class, 'index'])->name('index');
+    Route::get('export', [SubmissionAdminController::class, 'export'])->middleware('throttle:contest-exports')->name('export');
+    Route::post('{submission}/withdraw', [SubmissionAdminController::class, 'withdraw'])->whereNumber('submission')->name('withdraw');
+    Route::post('{submission}/reinstate', [SubmissionAdminController::class, 'reinstate'])->whereNumber('submission')->name('reinstate');
 });

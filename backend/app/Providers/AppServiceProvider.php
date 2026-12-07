@@ -101,6 +101,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('contest-submissions', fn (Request $request) => Limit::perMinute(20)->by('contest-submissions:'.($request->user()?->id ?? $request->ip())));
         RateLimiter::for('contest-moderation', fn (Request $request) => Limit::perMinute(60)->by('contest-moderation:'.($request->user()?->id ?? $request->ip())));
         RateLimiter::for('contest-judging', fn (Request $request) => Limit::perMinute(120)->by('contest-judging:'.($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('contest-admin', fn (Request $request) => Limit::perMinute(60)->by('contest-admin:'.($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('contest-exports', fn (Request $request) => Limit::perMinute(10)->by('contest-exports:'.($request->user()?->id ?? $request->ip())));
     }
 
     /**

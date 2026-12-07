@@ -1,5 +1,5 @@
 import { API_BASE_URL } from "@/config/app";
-import { fetchJson, sendJson } from "@/lib/http";
+import { downloadFile, fetchJson, sendJson } from "@/lib/http";
 import type {
   ContestCity,
   ContestFeatureCollection,
@@ -30,6 +30,14 @@ import type {
   JuryMarks,
   JuryPhoto,
   JuryPhotoList,
+  AdminParticipant,
+  AdminSubmission,
+  AdminSubmissionFilters,
+  AdminSubmissionList,
+  AdminTeam,
+  ContestSettings,
+  PageMeta,
+  Ranking,
 } from "@/types/contest";
 import type { AuthUser } from "@/types/auth";
 
@@ -40,7 +48,7 @@ type FeatureCollection = ContestFeatureCollection;
 const get = <T>(path: string, signal?: AbortSignal) =>
   fetchJson<{ data: T }>(`${CONTEST_URL}${path}`, { signal, cache: "no-store" }).then((response) => response.data);
 
-const query = (params: Record<string, string | number | null | undefined>) => {
+const query = (params: Record<string, string | number | boolean | null | undefined>) => {
   const search = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
     if (value !== null && value !== undefined && value !== "") search.set(key, String(value));
@@ -292,4 +300,65 @@ export function getJudgingProgress(signal?: AbortSignal): Promise<JudgingProgres
 
 export function setJudgingOpen(open: boolean): Promise<JudgingProgress> {
   return sendJson<{ data: JudgingProgress }>(`${CONTEST_URL}/judging/state`, "PUT", { open }).then((response) => response.data);
+}
+
+/* ---------- Lot 6: ranking and administration ---------- */
+
+
+export function getRanking(cityId: number | null, signal?: AbortSignal): Promise<Ranking> {
+  return fetchJson<Ranking>(`${CONTEST_URL}/judging/ranking${query({ city_id: cityId })}`, { signal });
+}
+
+export function downloadRanking(cityId: number | null): Promise<void> {
+  return downloadFile(`${CONTEST_URL}/judging/ranking/export${query({ city_id: cityId })}`, "classement-concours.csv");
+}
+
+export function listAdminSubmissions(filters: AdminSubmissionFilters, signal?: AbortSignal): Promise<AdminSubmissionList> {
+  return fetchJson<AdminSubmissionList>(`${CONTEST_URL}/admin/submissions${query({ ...filters })}`, { signal });
+}
+
+export function downloadAdminSubmissions(filters: AdminSubmissionFilters): Promise<void> {
+  const { page: _page, ...rest } = filters;
+  void _page;
+  return downloadFile(`${CONTEST_URL}/admin/submissions/export${query({ ...rest })}`, "phototheque-concours.csv");
+}
+
+export function withdrawSubmission(id: number, reason: string): Promise<AdminSubmission> {
+  return sendJson<{ data: AdminSubmission }>(`${CONTEST_URL}/admin/submissions/${id}/withdraw`, "POST", { reason }).then((response) => response.data);
+}
+
+export function reinstateSubmission(id: number): Promise<AdminSubmission> {
+  return sendJson<{ data: AdminSubmission }>(`${CONTEST_URL}/admin/submissions/${id}/reinstate`, "POST", {}).then((response) => response.data);
+}
+
+export function listAdminParticipants(filters: { city_id?: number | null; q?: string; consent?: string; page?: number }, signal?: AbortSignal): Promise<{ data: AdminParticipant[]; meta: PageMeta }> {
+  return fetchJson<{ data: AdminParticipant[]; meta: PageMeta }>(`${CONTEST_URL}/admin/participants${query(filters)}`, { signal });
+}
+
+export function setParticipantActive(id: number, active: boolean): Promise<AdminParticipant> {
+  return sendJson<{ data: AdminParticipant }>(`${CONTEST_URL}/admin/participants/${id}`, "PATCH", { is_active: active }).then((response) => response.data);
+}
+
+export function deleteParticipant(id: number): Promise<void> {
+  return fetchJson<void>(`${CONTEST_URL}/admin/participants/${id}`, { method: "DELETE" });
+}
+
+export function listAdminTeams(filters: { city_id?: number | null; q?: string; dissolved?: boolean; page?: number }, signal?: AbortSignal): Promise<{ data: AdminTeam[]; meta: PageMeta }> {
+  return fetchJson<{ data: AdminTeam[]; meta: PageMeta }>(`${CONTEST_URL}/admin/teams${query({ ...filters, dissolved: filters.dissolved ? 1 : null })}`, { signal });
+}
+
+export function removeTeamMember(teamId: number, participantId: number): Promise<AdminTeam> {
+  return fetchJson<{ data: AdminTeam }>(`${CONTEST_URL}/admin/teams/${teamId}/members/${participantId}`, { method: "DELETE" }).then((response) => response.data);
+}
+
+export function dissolveTeam(teamId: number): Promise<AdminTeam> {
+  return sendJson<{ data: AdminTeam }>(`${CONTEST_URL}/admin/teams/${teamId}/dissolve`, "POST", {}).then((response) => response.data);
+}
+
+export function getContestSettings(signal?: AbortSignal): Promise<ContestSettings> {
+  return fetchJson<{ data: ContestSettings }>(`${CONTEST_URL}/settings`, { signal }).then((response) => response.data);
+}
+
+export function updateContestSettings(values: Partial<ContestSettings>): Promise<ContestSettings> {
+  return sendJson<{ data: ContestSettings }>(`${CONTEST_URL}/settings`, "PATCH", values).then((response) => response.data);
 }
