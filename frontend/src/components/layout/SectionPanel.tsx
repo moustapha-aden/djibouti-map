@@ -4,6 +4,7 @@ import { UserAdminPanel } from "@/components/admin/UserAdminPanel";
 import { AccountPanel } from "@/components/auth/AccountPanel";
 import { RequirePermission } from "@/components/auth/RequirePermission";
 import { ContestConsentPanel } from "@/components/contest/staff/ContestConsentPanel";
+import { ContestDashboardPanel } from "@/components/contest/staff/ContestDashboardPanel";
 import { ContestJudgingAdminPanel } from "@/components/contest/staff/ContestJudgingAdminPanel";
 import { ContestJuryPanel } from "@/components/contest/staff/ContestJuryPanel";
 import { ContestLibraryPanel } from "@/components/contest/staff/ContestLibraryPanel";
@@ -48,6 +49,11 @@ export function SectionPanel({ section, backend, onReloadBackend, onClose }: Sec
         {section === "addressing" && (
           <RequirePermission permission="collect_addresses">
             <AddressingPanel />
+          </RequirePermission>
+        )}
+        {section === "contest-dashboard" && (
+          <RequirePermission permission="contest_monitor">
+            <ContestDashboardPanel />
           </RequirePermission>
         )}
         {section === "contest-territory" && (

@@ -3,6 +3,7 @@
 use App\Modules\ContestCore\Http\Controllers\ContestAuthController;
 use App\Modules\ContestCore\Http\Controllers\ContestCityController;
 use App\Modules\ContestCore\Http\Controllers\ContestConfigController;
+use App\Modules\ContestCore\Http\Controllers\ContestDashboardController;
 use App\Modules\ContestCore\Http\Controllers\ContestSchoolController;
 use App\Modules\ContestCore\Http\Controllers\ContestSettingsController;
 use App\Modules\ContestCore\Http\Controllers\ParticipantAdminController;
@@ -37,6 +38,9 @@ Route::prefix('contest')->name('contest.')->group(function (): void {
             Route::delete('reservation', [ParticipantController::class, 'cancelReservation'])->name('reservation.destroy');
         });
     });
+
+    // Pilots and administrators: read-only dashboard (aggregates, whole country, question Q20).
+    Route::get('dashboard', ContestDashboardController::class)->middleware(['auth:sanctum', 'can:contest-monitor', 'throttle:contest-admin'])->name('dashboard');
 
     // Referents (their school) and administrators (every school): parental consents.
     Route::middleware(['auth:sanctum', 'can:contest-refer'])->group(function (): void {

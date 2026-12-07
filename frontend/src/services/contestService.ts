@@ -36,6 +36,7 @@ import type {
   AdminSubmissionList,
   AdminTeam,
   ContestSettings,
+  ContestDashboard,
   PageMeta,
   Ranking,
 } from "@/types/contest";
@@ -361,4 +362,10 @@ export function getContestSettings(signal?: AbortSignal): Promise<ContestSetting
 
 export function updateContestSettings(values: Partial<ContestSettings>): Promise<ContestSettings> {
   return sendJson<{ data: ContestSettings }>(`${CONTEST_URL}/settings`, "PATCH", values).then((response) => response.data);
+}
+
+/* ---------- Lot 7: pilot dashboard ---------- */
+
+export function getContestDashboard(cityId: number | null, signal?: AbortSignal): Promise<{ data: ContestDashboard; meta: { generated_at: string } }> {
+  return fetchJson<{ data: ContestDashboard; meta: { generated_at: string } }>(`${CONTEST_URL}/dashboard${query({ city_id: cityId })}`, { signal, cache: "no-store" });
 }

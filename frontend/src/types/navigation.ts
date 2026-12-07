@@ -23,7 +23,8 @@ export type SectionId =
   | "contest-judging"
   | "contest-library"
   | "contest-participants"
-  | "contest-settings";
+  | "contest-settings"
+  | "contest-dashboard";
 
 export interface NavItem {
   id: SectionId;

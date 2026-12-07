@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Building2,
   ClipboardCheck,
   Compass,
@@ -43,6 +44,7 @@ export const ACCOUNT_NAV_ITEM: NavItem = { id: "account", label: "Mon compte", i
 /** Staff sections (addressing, contest, administration), shown only to users holding the permission. */
 export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   { id: "addressing", label: "Adressage", icon: Signpost, permission: "collect_addresses" },
+  { id: "contest-dashboard", label: "Concours : tableau de bord", icon: BarChart3, permission: "contest_monitor" },
   { id: "contest-territory", label: "Concours : communes et zones", icon: MapPinned, permission: "contest_map" },
   { id: "contest-reference", label: "Concours : villes et écoles", icon: School, permission: "contest_administer" },
   { id: "contest-moderation", label: "Concours : modération", icon: ClipboardCheck, permission: "contest_moderate" },

@@ -66,7 +66,7 @@ class UserFactory extends Factory
             'password' => null,
             'remember_token' => null,
         ])->afterMaking(function (User $user): void {
-            $user->phone = '+2537'.fake()->unique()->numerify('#######');
+            $user->phone ??= '+2537'.fake()->unique()->numerify('#######');
             $user->role = UserRole::Participant;
         });
     }

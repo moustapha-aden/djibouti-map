@@ -14,11 +14,20 @@ class ParticipantLoginTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** The contest web app: Sanctum opens a session only for requests coming from it. */
+    private const FRONTEND = ['Origin' => 'http://localhost:3000', 'Referer' => 'http://localhost:3000/'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withHeaders(self::FRONTEND);
+    }
+
     private function requestCode(string $phone = '77 12 34 56'): string
     {
         return (string) $this->postJson('/api/v1/contest/auth/otp', ['phone' => $phone])
             ->assertOk()
-            ->assertJsonPath('simulated_sms.to', '+253 77 •• •• 56')
+            ->assertJsonPath('simulated_sms.to', '+253 77 •• •• '.substr(preg_replace('/\D/', '', $phone), -2))
             ->json('simulated_sms.code');
     }
 

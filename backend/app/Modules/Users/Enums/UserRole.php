@@ -34,7 +34,8 @@ enum UserRole: string
     }
 
     /**
-     * The administrator holds every permission except scoring: only jurors score the photos.
+     * The administrator holds every permission except scoring (only jurors score the photos)
+     * and taking part (only participant accounts, logged in by SMS, enter the contest).
      *
      * @return list<Permission>
      */
@@ -43,7 +44,7 @@ enum UserRole: string
         return match ($this) {
             self::Admin => array_values(array_filter(
                 Permission::cases(),
-                fn (Permission $permission): bool => $permission !== Permission::ContestJudge,
+                fn (Permission $permission): bool => ! in_array($permission, [Permission::ContestJudge, Permission::ContestParticipate], true),
             )),
             self::Agent => [Permission::CollectAddresses],
             self::Participant => [Permission::ContestParticipate],

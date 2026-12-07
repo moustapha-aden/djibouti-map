@@ -13,13 +13,13 @@ class ContestRolesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_administrator_can_do_everything_except_scoring(): void
+    public function test_the_administrator_can_do_everything_except_scoring_and_taking_part(): void
     {
         $admin = User::factory()->admin()->create();
 
         foreach (Permission::cases() as $permission) {
             $this->assertSame(
-                $permission !== Permission::ContestJudge,
+                ! in_array($permission, [Permission::ContestJudge, Permission::ContestParticipate], true),
                 Gate::forUser($admin)->allows($permission->value),
                 "Administrateur / {$permission->value}",
             );

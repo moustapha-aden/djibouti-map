@@ -465,3 +465,16 @@ export interface ContestSettings {
   majority_age: number;
   min_scores_per_photo: number;
 }
+
+/* ---------- Lot 7: pilot dashboard ---------- */
+
+export interface ContestDashboard {
+  totals: { participants: number; minors: number; consents_pending: number; teams: number; in_team: number; solo: number; with_reservation: number };
+  places: { offered: number; reserved: number; communes_open: number; communes_total: number; communes_covered: number };
+  photos: Record<SubmissionStatus, number>;
+  judging: { open: boolean; validated: number; fully_scored: number; minimum: number };
+  registrations: { date: string; count: number }[];
+  by_city: { id: number; name: string; registration_open: boolean; participants: number; consents_pending: number; teams: number; communes_open: number; places_offered: number; places_reserved: number; photos_validated: number }[];
+  by_school: { id: number | null; name: string | null; city: string; participants: number; teams: number; photos_validated: number }[];
+  by_commune: { id: number; name: string; city: string; is_open: boolean; capacity: number; reserved: number; photos_sent: number; photos_validated: number }[];
+}
